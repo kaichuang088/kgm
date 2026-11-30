@@ -129,7 +129,9 @@
   function paint(){try{
     var h=document.documentElement,front=S.view!=='admin',home=front&&S.view==='home',sel=front&&S.view==='booking'&&/^sel_(out|inb)$/.test(String(S.phase||''))&&S.search&&S.search.type!=='MC';
     h.classList.toggle('fe118-home',!!home);h.classList.toggle('fe118-sel',!!sel);
-    if(sel){var h2=document.querySelector('#app .booking-content h2');if(h2){var host=h2.parentElement,old=host.previousElementSibling&&host.previousElementSibling.classList&&host.previousElementSibling.classList.contains('fe118-selbar')?host.previousElementSibling:null,nb=selBar();
+    /* 1124A 之後（使用者：「為什麼酬賓機票按進去是長這樣」）：酬賓機票先跳「里程來源」視窗（.r5-mile-backdrop，裡面也有 h2），
+       原本抓到的第一個 h2 就是視窗的標題 → 視窗被當成標題列藏起來、搜尋摘要被塞進遮罩裡，畫面只剩一條深綠色條＋模糊背景。視窗裡的 h2 不算。 */
+    if(sel){var h2=[].filter.call(document.querySelectorAll('#app .booking-content h2'),function(x){return !(x.closest&&x.closest('.r5-mile-backdrop,[role="dialog"]'))})[0];if(h2){var host=h2.parentElement,old=host.previousElementSibling&&host.previousElementSibling.classList&&host.previousElementSibling.classList.contains('fe118-selbar')?host.previousElementSibling:null,nb=selBar();
         host.classList.add('fe118-h2row');if(!old)host.insertAdjacentHTML('beforebegin',nb);else{var t=document.createElement('div');t.innerHTML=nb;if(old.getAttribute('data-fe118')!==t.firstElementChild.getAttribute('data-fe118'))old.outerHTML=nb}}}
     if(sel)selSections();
     if(home)fillWin();adminNews();
