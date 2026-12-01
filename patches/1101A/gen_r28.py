@@ -276,7 +276,7 @@ RW('ferry28 label',"(x.st==='ok'?((z()?'當天 ':'')+x.legs+(z()?' 段':' legs')
 
 # H3：航班狀態「轉降」→ 航班動態該日追加續航段（例：KX37 轉降 KIX → 當日加一段 KX37 KIX→TPE），編輯面板加續航時刻與版面（js/ad28.js）
 RW('dv28 find',"    out.sort(function(a,b){return mn(a.legs[0].f.dep)-mn(b.legs[0].f.dep)||String(a.legs[0].f.code).localeCompare(String(b.legs[0].f.code))});\n    return out;\n  }\n  /* 依航班號：查詢那天經停點起飛的第二段",
-   "    try{if(window.kgmDivertFindR1101A)window.kgmDivertFindR1101A(byNo,kx,D,S.stFr,S.stTo).forEach(push)}catch(_){}   /* 1101A：轉降後的續航段（只在那一天） */\n    try{if(window.kgmStopSplitR1201A)out=window.kgmStopSplitR1201A(out)}catch(_){}   /* 1201A S2：時刻異動改經停 → 那一天拆兩段 */\n    out.sort(function(a,b){return mn(a.legs[0].f.dep)-mn(b.legs[0].f.dep)||String(a.legs[0].f.code).localeCompare(String(b.legs[0].f.code))});\n    return out;\n  }\n  /* 依航班號：查詢那天經停點起飛的第二段")
+   "    try{if(window.kgmDivertFindR1101A)window.kgmDivertFindR1101A(byNo,kx,D,S.stFr,S.stTo).forEach(push)}catch(_){}   /* 1101A：轉降後的續航段（只在那一天） */\n    try{if(!byNo&&window.kgmStopLegFindR1201A)window.kgmStopLegFindR1201A(D,S.stFr,S.stTo).forEach(push)}catch(_){}   /* 1201A 第二輪：依航線查單段（JFK→KIX、KIX→TPE） */\n    try{if(window.kgmStopSplitR1201A)out=window.kgmStopSplitR1201A(out)}catch(_){}   /* 1201A S2：時刻異動改經停 → 那一天拆兩段 */\n    out.sort(function(a,b){return mn(a.legs[0].f.dep)-mn(b.legs[0].f.dep)||String(a.legs[0].f.code).localeCompare(String(b.legs[0].f.code))});\n    return out;\n  }\n  /* 依航班號：查詢那天經停點起飛的第二段")
 RW('dv28 info',"    var f=l.f,d=l.d,ov=ovOf(f,d),dep=ov.dep||f.dep,","    var f=l.f,d=l.d,ov=f.divertContR1101A?{}:(f.stopOvR1201A||ovOf(f,d)),dep=ov.dep||f.dep,")   # 1201A S2：拆出來的兩段各用自己的時刻
 RW('dv28 label',"(mini?'<span class=\"fb19-st '+x.st[2]+'\">'+E(Z?x.st[0]:x.st[1])+'</span>':(Z?'直飛':'Nonstop'))",
    "(mini?'<span class=\"fb19-st '+x.st[2]+'\">'+E(Z?x.st[0]:x.st[1])+'</span>':(x.f.divertContR1101A?(Z?'轉降續航（原 '+E(x.f.divertFromR1101A)+'→'+E(x.f.to)+'）':'Diversion continuation'):(Z?'直飛':'Nonstop')))")
@@ -1098,6 +1098,29 @@ RW('mc920 export R1201A',"window.kgmOpenMyCaseR920H=function(no){",
 # S2：時刻異動可選中停航點（js/st1201.js）—— 航班動態卡片的經停列加「原定直飛」
 RW('st1201 card R1201A',"+(f0.partner?'':'<span>'+(Z?'同一架飛機':'Same aircraft')+'</span>')+'</div>'",
    "+(f0.partner?'':'<span>'+(Z?'同一架飛機':'Same aircraft')+'</span>')+(j.stopR1201A?'<span class=\"st1201-o\">'+(Z?'時刻異動・原定直飛 ':'Schedule change · originally nonstop ')+E(j.stopR1201A.fr)+' '+E(j.stopR1201A.sDep)+' → '+E(j.stopR1201A.to)+' '+E(j.stopR1201A.sArr)+'</span>':'')+'</div>'")
+# 1201A 第二輪（使用者：「要改喔這樣就要換組員 所以可能也要準備好待命組員」）：搜尋結果那天那班寫經停與新時刻（js/st1201.js kgmStopOfR1201A）
+RW('st1201 row 0 R1201A','return`<tr class="fl-row" data-f19="${idx}" style="background:#fff">',
+   'const _st12=(!f.via&&window.kgmStopOfR1201A)?window.kgmStopOfR1201A(f,date):null;   /* 1201A 第二輪：那天時刻異動改經停 */\n    return`<tr class="fl-row" data-f19="${idx}" style="background:#fff">')
+RW('st1201 row 1 R1201A','letter-spacing:-.02em">${f.dep}</div>',
+   'letter-spacing:-.02em">${_st12?_st12.dep:f.dep}</div>')
+RW('st1201 row 2 R1201A','<div style="position:absolute;top:5px;left:0;right:0;height:1.5px;background:${f.via?"var(--gold)":"var(--border)"}"></div>',
+   '<div style="position:absolute;top:5px;left:0;right:0;height:1.5px;background:${(f.via||_st12)?"var(--gold)":"var(--border)"}"></div>')
+RW('st1201 row 3 R1201A','<div style="font-size:9.5px;color:${f.via?"var(--gold)":"var(--sub)"};letter-spacing:.04em">${f.via?(LANG==="en"?"Tech stop":"\\u6280\\u8853\\u7d93\\u505c"):(LANG==="en"?"Non-stop":"\\u76f4\\u98db")}</div>',
+   '<div style="font-size:9.5px;color:${(f.via||_st12)?"var(--gold)":"var(--sub)"};letter-spacing:.04em">${f.via?(LANG==="en"?"Tech stop":"\\u6280\\u8853\\u7d93\\u505c"):_st12?((LANG==="en"?"Stop ":"\\u7d93\\u505c ")+_st12.ap):(LANG==="en"?"Non-stop":"\\u76f4\\u98db")}</div>')
+RW('st1201 row 4 R1201A','${f.arr}${_ddSup(f,(S.search&&S.search.dep)||todayISO())}</div>',
+   '${_st12?(_st12.arr+(_st12.dd>0?\'<sup style="font-size:11px;color:var(--sub)">+\'+_st12.dd+\'</sup>\':\'\')):(f.arr+_ddSup(f,(S.search&&S.search.dep)||todayISO()))}</div>')
+RW('st1201 row 5 R1201A','<span>${viaH?(LANG==="en"?"Tech stop ":"\\u6280\\u8853\\u7d93\\u505c ")+CITY(f.via):acNm}</span>',
+   '<span>${viaH?(LANG==="en"?"Tech stop ":"\\u6280\\u8853\\u7d93\\u505c ")+CITY(f.via):_st12?(\'<b style="color:#B45309">\'+(LANG==="en"?"Schedule change \\u00b7 stop ":"\\u6642\\u523b\\u7570\\u52d5\\u30fb\\u7d93\\u505c ")+CITY(_st12.ap)+\'</b> \\u00b7 \'+acNm):acNm}</span>')
+RW('st1201 row dur R1201A','<div style="font-size:10px;color:var(--sub)">${f.durStr}</div>','<div style="font-size:10px;color:var(--sub)">${_st12?_st12.durStr:f.durStr}</div>')
+RW('sc27 hasOv stop R1201A',"try{var s=(S.flightOverrides||{})[code+'_'+date];if(s&&(s.dep||s.arr||/cancel/i.test(String(s.status||''))))return true}catch(_){}return false}",
+   "try{var s=(S.flightOverrides||{})[code+'_'+date]||(S.flightOverrides||{})[code+'_'+fr+'_'+to+'_'+date];if(s&&(s.dep||s.arr||s.stopR1201A||/cancel/i.test(String(s.status||''))))return true}catch(_){}return false}   /* 1201A：後台加中停的那一段也算人工改（時刻由 st1201 寫進訂位、通知另外發） */")
+# 1201A 第二輪：行程管理行程卡（r217 fixSeg1010A）讀季節時刻 → 那天中停改實際時刻、寫「經停 KIX」
+RW('st1201 card 0 R1201A','    if(T){var t=T;try{t=window.kgmSeasonFlightR48?(window.kgmSeasonFlightR48(T,s.date)||T):T}catch(_){}',
+   '    if(T){var t=T;try{t=window.kgmSeasonFlightR48?(window.kgmSeasonFlightR48(T,s.date)||T):T}catch(_){}\n      try{var st12=window.kgmStopOfR1201A?window.kgmStopOfR1201A(T,s.date):null;if(st12)t=Object.assign({},t,{dep:st12.dep,arr:st12.arr,dd:st12.dd,stopR1201A:st12.ap})}catch(_){}   /* 1201A：那天時刻異動改經停 → 實際時刻 */')
+RW('st1201 card 1 R1201A',"      return Object.assign({},s,{dep:t.dep,arr:t.arr,dd:+t.dd||0,via:t.via||'',f:Object.assign({},f,{dep:t.dep,arr:t.arr,dd:+t.dd||0,dur:dur,durStr:ds,via:t.via||''})})}",
+   "      return Object.assign({},s,{dep:t.dep,arr:t.arr,dd:+t.dd||0,via:t.via||'',stopR1201A:t.stopR1201A||'',f:Object.assign({},f,{dep:t.dep,arr:t.arr,dd:+t.dd||0,dur:dur,durStr:ds,via:t.via||''})})}")
+RW('st1201 card 2 R1201A','+\'<span class="k217-nonstop">\'+((s.via||f.via)?((Z()?\'經 \':\'VIA \')+E(s.via||f.via)):(Z()?\'直飛\':\'NON-STOP\'))+\'</span>\'',
+   '+\'<span class="k217-nonstop">\'+((s.via||f.via)?((Z()?\'經 \':\'VIA \')+E(s.via||f.via)):s.stopR1201A?((Z()?\'經停 \':\'STOP \')+E(s.stopR1201A)):(Z()?\'直飛\':\'NON-STOP\'))+\'</span>\'')
 # ══ 新長程式嵌入 ══
 _ch27=open('../1026C/js/ch27.js',encoding='utf-8').read()
 RW('r28 embed',_ch27,_ch27+''.join(JS(n) for n in EMB28))
