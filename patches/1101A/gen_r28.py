@@ -1081,6 +1081,15 @@ RW('k22 invol pick R1121A',"        var x0=list[h%list.length],f=x0.f,rows=[];",
    "        var x0=null,acX121=null;   /* 1121A Q6 */\n        if(sc.t==='invol_downgrade'){var bz121=function(t){var c=((typeof AC!=='undefined'&&AC[t])||{}).cabins||{};return c.biz?(+c.biz.seats||0):0};\n          for(var bk121=0;bk121<7&&!x0;bk121++){var d121=D(T0,sc.d-bk121),l121=[];try{l121=(kgmDayOf72R1006A(d121)||[]).filter(function(x){return x&&x.f&&!x.f.partner&&!x.f.codeshare&&!x.f.via})}catch(_){}\n            var sw121=l121.filter(function(x){var a=x.f.acft,b=x.t;return a&&b&&a!==b&&a!=='EQV'&&bz121(a)>0&&bz121(b)<bz121(a)});\n            if(sw121.length){x0=sw121[h%sw121.length];d=d121;acX121={from:x0.f.acft,to:x0.t,bf:bz121(x0.f.acft),bt:bz121(x0.t)}}}\n          if(!x0)return}\n        else x0=list[h%list.length];\n        var f=x0.f,rows=[];")
 RW('k22 invol detail R1121A',"          segment:{code:f.code,fr:f.fr,to:f.to,date:d},detail:sc.det.replace('{tag}',tag),",
    "          segment:{code:f.code,fr:f.fr,to:f.to,date:d},detail:acX121?(d+' '+f.code+' '+f.fr+'→'+f.to+' 原定 '+acX121.from+'（商務艙 '+acX121.bf+' 席）改由 '+acX121.to+'（商務艙 '+acX121.bt+' 席）執飛，商務艙少 '+(acX121.bf-acX121.bt)+' 席；旅客由商務艙非自願降為豪華經濟艙。'):sc.det.replace('{tag}',tag),acChgR1121A:acX121||undefined,")
+# ══ 1201A ══
+# S4（使用者：「一直跳出圖一這個很煩很醜」圖一＝同一筆 PNR 兩條「取消申請中／撤回取消申請」）：r113 的舊橫幅每次巡邏都依「最後查過的 PNR」（S.mgResult 等存著的值）
+#   插在任何頁（首頁、會員、案件查詢都有），r152 又在它的巡邏把它刪掉 → 一直閃、同時兩條。現在 r113 不再插「申請中」這條（由 r152 那條負責，只在行程管理／我的行程），
+#   「已永久失效」那條也只在這兩頁；r152 那條改成跟行程卡同寬置中（原本整條貼滿畫面寬）
+RW('r113 pend off R1201A',"if(!r||r.status!=='pending'){if(old)old.remove();return}",
+   "if(!r||r.status!=='pending'||1){if(old)old.remove();return}   /* 1201A S4：申請中橫幅只由 r152 畫（只在行程管理／我的行程） */")
+RW('r113 view only R1201A',"if(!pnr){if(old)old.remove();if(oldv)oldv.remove();return}",
+   "if(!pnr||(S.view!=='manage'&&S.view!=='mytrip')){if(old)old.remove();if(oldv)oldv.remove();return}   /* 1201A S4：只在行程管理／我的行程 */")
+RW('r152 pend width R1201A',".k152-pend{margin:0 0 16px;border:1px solid #E7D6A8;",".k152-pend{margin:18px auto 0;max-width:1040px;width:calc(100% - 32px);box-sizing:border-box;border:1px solid #E7D6A8;")
 # ══ 新長程式嵌入 ══
 _ch27=open('../1026C/js/ch27.js',encoding='utf-8').read()
 RW('r28 embed',_ch27,_ch27+''.join(JS(n) for n in EMB28))
