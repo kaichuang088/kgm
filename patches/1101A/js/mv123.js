@@ -63,7 +63,8 @@
     [].forEach.call(ov.querySelectorAll('[data-a]'),function(b){b.onclick=function(){var a=b.getAttribute('data-a');if(a==='dl')download();else if(a==='file')pickFile();else if(a==='push')push()}})};
   /* ── 入口：前台頁尾、後台登入頁頁尾 ── */
   function paint(){try{var zh=z(),t=zh?'資料搬家':'Move data';
-      var f=document.querySelector('#app footer')||document.querySelector('footer');if(f&&!f.querySelector('.mv123-l')){var a=document.createElement('a');a.href='javascript:void 0';a.className='mv123-l';a.textContent=t;a.onclick=window.kgmMoveOpenR1123A;f.appendChild(a)}
+      var fs=[].filter.call(document.querySelectorAll('#app footer'),function(x){return !(x.closest&&x.closest('article,.jc90-card,.mc1201'))}),f=fs[fs.length-1]||document.querySelector('footer');   /* 1201A：案件卡片也有 <footer>，原本連結被塞進第一張卡片裡 → 只認網站頁尾（最後一個、不在卡片裡） */
+      if(f&&!f.querySelector('.mv123-l')){var a=document.createElement('a');a.href='javascript:void 0';a.className='mv123-l';a.textContent=t;a.onclick=window.kgmMoveOpenR1123A;f.appendChild(a)}
       var g=document.querySelector('.k7a-foot');if(g&&!g.querySelector('.mv123-l')){var b=document.createElement('a');b.href='javascript:void 0';b.className='mv123-l mv123-l2';b.textContent=t;b.onclick=window.kgmMoveOpenR1123A;g.appendChild(document.createTextNode(' · '));g.appendChild(b)}}catch(_){}}
   function hook(){var r0=window.render;if(typeof r0!=='function'||r0.__mv123)return;var w=function(){var r=r0.apply(this,arguments);try{paint()}catch(_){}return r};try{Object.keys(r0).forEach(function(k){if(!(k in w))w[k]=r0[k]})}catch(_){}w.__mv123=1;window.render=w;try{render=w}catch(_){}}
   hook();[0,1500,4000,12000].forEach(function(t){setTimeout(hook,t)});setInterval(paint,1500);

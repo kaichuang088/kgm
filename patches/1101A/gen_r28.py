@@ -1039,6 +1039,7 @@ EMB28.append('ai121.js')   # 1121A R6 後台 AI 入口前整理：他＝上一�
 EMB28.append('st121.js')   # 1121A R5 員工自己連動 KGM 會員帳號（後台右上角）；前台綁定帳號直接訂員工票、不再用優惠碼
 EMB28.append('rp121.js')   # 1121A Q3–Q5 航班報告 PDF：下載前視窗（版本／語言／保密）、第一頁簽核與保密、第 6 節併基本資料、候補名單表格、英文版翻譯
 EMB28.append('mv123.js')   # 工作代號 1123A 資料搬家：本機檔案 → 線上版（postMessage）或備份檔；原生 setItem 寫入
+EMB28.append('mc1201.js')   # 1201A S3 前台「我的案件」分「進行中／已解決」、一列一件（覆寫 window.kgmMyCasesBodyR920H，資料與篩選沿用 0920H）
 # K3：r57 航線頁直接呼叫閉包裡的 newRouteHtml7()，window.kgmNewRouteHtmlR57 換掉也不會被叫到 → 改走 window（nf120 包在上面）
 RW('r57 newroute via window R1120A',"+'</tbody></table></div></section>'+newRouteHtml7()+newAirportHtml7();","+'</tbody></table></div></section>'+(window.kgmNewRouteHtmlR57||newRouteHtml7)()+newAirportHtml7();   /* 1120A K3：走 window，nf120 兩步驟表單才看得到 */")
 # L5（使用者：「HKG/MFM/MNL/OKA全數改EQV喔」）：香港、澳門、馬尼拉原本就是 EQV；沖繩五組（原本 B78X／A21N 固定）與馬尼拉 KX253／254（A21N 固定）改 EQV（原始碼寫舊班號）
@@ -1090,6 +1091,9 @@ RW('r113 pend off R1201A',"if(!r||r.status!=='pending'){if(old)old.remove();retu
 RW('r113 view only R1201A',"if(!pnr){if(old)old.remove();if(oldv)oldv.remove();return}",
    "if(!pnr||(S.view!=='manage'&&S.view!=='mytrip')){if(old)old.remove();if(oldv)oldv.remove();return}   /* 1201A S4：只在行程管理／我的行程 */")
 RW('r152 pend width R1201A',".k152-pend{margin:0 0 16px;border:1px solid #E7D6A8;",".k152-pend{margin:18px auto 0;max-width:1040px;width:calc(100% - 32px);box-sizing:border-box;border:1px solid #E7D6A8;")
+# S3：「我的案件」新版面（js/mc1201.js）要用 0920H 閉包裡的篩選／狀態函式 → 匯出，不另寫一套
+RW('mc920 export R1201A',"window.kgmOpenMyCaseR920H=function(no){",
+   "window.kgmMine920H_R1201A=mine920H;window.kgmDone920H_R1201A=done920H;window.kgmStat920H_R1201A=stat920H;   /* 1201A S3 */\nwindow.kgmOpenMyCaseR920H=function(no){")
 # ══ 新長程式嵌入 ══
 _ch27=open('../1026C/js/ch27.js',encoding='utf-8').read()
 RW('r28 embed',_ch27,_ch27+''.join(JS(n) for n in EMB28))
