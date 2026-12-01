@@ -129,6 +129,16 @@
   var NOMID27={'KX8|TPE|DTW|w':1};
   var GAP28={KX53:1,KX54:1,KX60:1,KX59:1};
   var NZW29={KX51:1,KX52:1};   /* 1101B：紐西蘭／澳洲夏令錯開那一週照估算輪擋 */   /* 1101A：墨爾本夏令時間跟北半球季節不一致那幾週改用冬季時刻的輪轉 */
+  /* 1201A（使用者：「時間差異這麼近我記得我當初設定的至少每個之間都有相隔60分鐘以上吧」「我建議從第五航權第一航段調整因為中間中停BKK一率預估75-90mins／時間雖然要有差但仍然要是人性化一些的時間」）
+     同一出發地→同一目的地的自營班，當天起飛至少相隔 60 分（不同營運日不互相擋）。第五航權從第一段（歐洲／雪梨／檀香山／伯斯出發）調整，中停站照原本 75 分（雪梨那班 90 分）；
+     定值、不在存檔的值上加減。原始碼舊班號：KX73＝網站 KX76（巴黎）、KX61＝KX64（倫敦早班）、KX67＝KX70（伊斯坦堡）、KX75＝KX78（阿姆斯特丹）、KX49＝KX52（雪梨）、
+     KX19＝KX22（檀香山→成田→台北）、KX59＝KX62（墨爾本→吉隆坡→台北：第一段墨爾本改 01:05 起飛，跟 KX56 墨爾本→台北 23:55 錯開 70 分；去程 KX61 不動，飛機在墨爾本多停一下）、
+     KX362＝KX363（台北→香港，夏季早 10 分，同一架飛機回程）、KX361＝KX364（香港→台北，跟 KX366 22:20 錯開 65 分）。
+     阿姆斯特丹、伯斯那兩段前面接著同一架飛機的去程，不能更早飛（過站不夠）→ 阿姆斯特丹往後挪、墨爾本改挪吉隆坡那班。 */
+  var FIX1201={"KX73|CDG|BKK|w":"14:45","KX73|BKK|TPE|w":"08:40","KX67|IST|BKK|w":"21:00","KX67|BKK|TPE|w":"10:40","KX75|AMS|BKK|w":"21:55","KX75|BKK|TPE|w":"15:50",
+    "KX49|SYD|BKK|w":"11:35","KX49|BKK|TPE|w":"18:40","KX73|CDG|BKK|s":"15:15","KX73|BKK|TPE|s":"08:40","KX85|FRA|BKK|s":"14:50","KX85|BKK|TPE|s":"07:40","KX49|SYD|BKK|s":"10:55","KX49|BKK|TPE|s":"18:40","KX61|LHR|BKK|s":"14:25","KX61|BKK|TPE|s":"09:00",
+    "KX19|HNL|NRT|s":"11:15","KX19|NRT|TPE|s":"16:15","KX19|HNL|NRT|w":"10:45","KX19|NRT|TPE|w":"16:15","KX59|MEL|KUL|w":"01:05","KX59|MEL|KUL|s":"01:00","KX362|TPE|HKG|s":"17:55","KX361|HKG|TPE|s":"21:15"};
+  window.KGM_FIX_R1201A=FIX1201;
   var EARLY27={"KX52|TPE|SYD|s":"18:45","KX52|SYD|AKL|s":"07:15","KX51|AKL|SYD|s":"14:00","KX51|SYD|TPE|s":"16:50","KX8|TPE|DTW|s":"21:40","KX52|TPE|SYD|w":"18:25","KX52|SYD|CHC|w":"08:00","KX51|CHC|SYD|w":"14:45","KX51|SYD|TPE|w":"17:35","KX66|TPE|AUH|s":"18:40","KX60|TPE|KUL|w":"06:15","KX60|KUL|MEL|w":"11:55","KX53|PER|MEL|w":"16:20","KX290|TPE|SIN|w":"19:00","KX288|TPE|SGN|s":"21:20","KX334|TPE|SZX|w":"18:45","KX208|TPE|KTI|s":"15:20","KX207|KTI|TPE|s":"19:20","KX316|TPE|CKG|s":"17:05","KX315|CKG|TPE|s":"21:10","KX254|TPE|MNL|w":"17:55","KX253|MNL|TPE|w":"21:30","KX310|TPE|PVG|s":"19:15","KX309|PVG|TPE|s":"22:10","KX333|SZX|TPE|w":"22:05","KX282|TPE|SIN|s":"13:10","KX55|AKL|TPE|s":"16:55","KX170|TPE|FUK|w":"17:15","KX170|TPE|FUK|s":"17:20","KX398|TPE|PEK|s":"16:40","KX397|PEK|TPE|s":"21:00","KX310|TPE|PVG|w":"19:05","KX309|PVG|TPE|w":"22:10","KX316|TPE|CKG|w":"17:00","KX315|CKG|TPE|w":"21:15","KX281|SIN|TPE|s":"19:15","KX266|TPE|CNX|s":"20:50","KX208|TPE|KTI|w":"15:20","KX207|KTI|TPE|w":"19:25","KX62|TPE|BKK|w":"20:55","KX98|TPE|HEL|s":"18:45","KX52|SYD|CHC|s":"07:15","KX51|CHC|SYD|s":"14:00","KX52|SYD|AKL|w":"07:15","KX51|AKL|SYD|w":"14:00","KX262|TPE|CEB|w":"22:30","KX66|TPE|AUH|w":"19:40","KX9|ORD|TPE|w":"02:50","KX86|TPE|BKK|s":"21:55","KX86|BKK|FRA|s":"02:00","KX86|TPE|BKK|w":"22:25","KX86|BKK|FRA|w":"02:35"};   /* 1112A C13（使用者：「KX177排班要調整太趕了 FUK 22:00就宵禁了 你21:55才抵達」）：原始碼舊班號 KX170＝網站 KX177 台北→福岡，夏 17:20、冬 17:15 起飛，比宵禁早約一小時落地（跟雪梨同一個原則） */   /* 1102A KX86：夏 台北 21:55→曼谷 00:45、曼谷 02:00→法蘭克福；冬 22:25→01:20、02:35→（過站 75 分） */
   /* 1108A：使用者「JFK-TPE 預估時間會不會太短？長榮 JFK-TPE 17hr15mins，附近 BOS／IAD／YYZ／ORD 等也是」→ 北美東岸／中部→台北的西行輪擋（分鐘）
      [冬, 夏]，參考長榮 BR31／BR35／BR51／BR55／BR57 等公布時刻的量級（逆風西行）；出發時刻不動、抵達往後；直飛段才套（YVR 中停、EWR-ATH 不動） */
@@ -138,6 +148,7 @@
     var dep0=mn(x.dep),dd0=+x.dd||0,off=date?offAt(f.fr,f.to,date,dd0):offSea(f.fr,f.to,win),blk0=blkOff(x.dep,x.arr,dd0,off);   /* 1026C：時差依日期（夏令時間） */
     if(!(blk0>0))return null;
     var ek=EARLY27[f.code+'|'+f.fr+'|'+f.to+'|'+(win?'w':'s')],depE=dep0;if(ek){var em=mn(ek);if((em>=360||NIGHT28[f.code+'|'+f.fr+'|'+f.to+'|'+(win?'w':'s')])&&em<dep0&&dep0-em<=240)depE=em}
+    var fx12=FIX1201[f.code+'|'+f.fr+'|'+f.to+'|'+(win?'w':'s')];if(fx12)depE=mn(fx12);   /* 1201A：同航線間隔 60 分的定值（早晚都可以；前一班到站＋過站不足時下面照樣往後推） */
     var shift=0,why='';
     var dt=date||seaDate(win),P=DEPTH<6?pred(f,dt):null;
     if(P){DEPTH++;var pp=null;try{pp=px(P.f)}catch(_){pp=null}DEPTH--;
