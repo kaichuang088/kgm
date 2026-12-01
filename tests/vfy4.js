@@ -97,7 +97,7 @@ const {chromium}=require('playwright');
  await p.waitForTimeout(3500);
  const x1=await p.evaluate(()=>{const a=document.getElementById('app');
    return {navs:[...a.querySelectorAll('.q-member-nav button')].map(x=>x.textContent.trim()),
-     cards:a.querySelectorAll('.jc90-card').length}});
+     cards:a.querySelectorAll('.jc90-card,.mc1201 .mc-row').length}});   /* 1201A S3：我的案件改成一列一件（.mc-row） */
  push('X1','會員區有「我的案件」且列得出來',x1.navs.some(t=>/我的案件/.test(t))&&x1.cards>0,JSON.stringify(x1));
 
  // X2 案件查詢頁版型
