@@ -276,12 +276,12 @@ RW('ferry28 label',"(x.st==='ok'?((z()?'當天 ':'')+x.legs+(z()?' 段':' legs')
 
 # H3：航班狀態「轉降」→ 航班動態該日追加續航段（例：KX37 轉降 KIX → 當日加一段 KX37 KIX→TPE），編輯面板加續航時刻與版面（js/ad28.js）
 RW('dv28 find',"    out.sort(function(a,b){return mn(a.legs[0].f.dep)-mn(b.legs[0].f.dep)||String(a.legs[0].f.code).localeCompare(String(b.legs[0].f.code))});\n    return out;\n  }\n  /* 依航班號：查詢那天經停點起飛的第二段",
-   "    try{if(window.kgmDivertFindR1101A)window.kgmDivertFindR1101A(byNo,kx,D,S.stFr,S.stTo).forEach(push)}catch(_){}   /* 1101A：轉降後的續航段（只在那一天） */\n    out.sort(function(a,b){return mn(a.legs[0].f.dep)-mn(b.legs[0].f.dep)||String(a.legs[0].f.code).localeCompare(String(b.legs[0].f.code))});\n    return out;\n  }\n  /* 依航班號：查詢那天經停點起飛的第二段")
-RW('dv28 info',"    var f=l.f,d=l.d,ov=ovOf(f,d),dep=ov.dep||f.dep,","    var f=l.f,d=l.d,ov=f.divertContR1101A?{}:ovOf(f,d),dep=ov.dep||f.dep,")
+   "    try{if(window.kgmDivertFindR1101A)window.kgmDivertFindR1101A(byNo,kx,D,S.stFr,S.stTo).forEach(push)}catch(_){}   /* 1101A：轉降後的續航段（只在那一天） */\n    try{if(window.kgmStopSplitR1201A)out=window.kgmStopSplitR1201A(out)}catch(_){}   /* 1201A S2：時刻異動改經停 → 那一天拆兩段 */\n    out.sort(function(a,b){return mn(a.legs[0].f.dep)-mn(b.legs[0].f.dep)||String(a.legs[0].f.code).localeCompare(String(b.legs[0].f.code))});\n    return out;\n  }\n  /* 依航班號：查詢那天經停點起飛的第二段")
+RW('dv28 info',"    var f=l.f,d=l.d,ov=ovOf(f,d),dep=ov.dep||f.dep,","    var f=l.f,d=l.d,ov=f.divertContR1101A?{}:(f.stopOvR1201A||ovOf(f,d)),dep=ov.dep||f.dep,")   # 1201A S2：拆出來的兩段各用自己的時刻
 RW('dv28 label',"(mini?'<span class=\"fb19-st '+x.st[2]+'\">'+E(Z?x.st[0]:x.st[1])+'</span>':(Z?'直飛':'Nonstop'))",
    "(mini?'<span class=\"fb19-st '+x.st[2]+'\">'+E(Z?x.st[0]:x.st[1])+'</span>':(x.f.divertContR1101A?(Z?'轉降續航（原 '+E(x.f.divertFromR1101A)+'→'+E(x.f.to)+'）':'Diversion continuation'):(Z?'直飛':'Nonstop')))")
 RW('dv28 fields','<input id="adDivertTo" class="inp" placeholder="如 KIX" value="${(S.flightOverrides?.[editKey]||{}).divertTo||""}"></div>',
-   '<input id="adDivertTo" class="inp" placeholder="如 KIX" value="${(S.flightOverrides?.[editKey]||{}).divertTo||""}"></div>${window.kgmDivertFieldsR1101A?window.kgmDivertFieldsR1101A(editKey):""}')
+   '<input id="adDivertTo" class="inp" placeholder="如 KIX" value="${(S.flightOverrides?.[editKey]||{}).divertTo||""}"></div>${window.kgmDivertFieldsR1101A?window.kgmDivertFieldsR1101A(editKey):""}${window.kgmStopFieldsR1201A?window.kgmStopFieldsR1201A(editKey):""}')   # 1201A S2 中停航點
 RW('dv28 panel','<div style="border:1px solid var(--border);border-radius:8px;padding:14px;background:#fafaf9;margin-bottom:10px">\n      <h4 style="font-size:13px;color:var(--g);margin-bottom:10px">Edit: ${editKey}</h4>',
    '<div class="k28-edit" style="border:1px solid var(--border);border-radius:8px;padding:14px;background:#fafaf9;margin-bottom:10px">\n      <h4 style="font-size:13px;color:var(--g);margin-bottom:10px">${window.kgmEditHeadR1101A?window.kgmEditHeadR1101A(editKey):("Edit: "+editKey)}</h4>')
 
@@ -1040,6 +1040,7 @@ EMB28.append('st121.js')   # 1121A R5 員工自己連動 KGM 會員帳號（後�
 EMB28.append('rp121.js')   # 1121A Q3–Q5 航班報告 PDF：下載前視窗（版本／語言／保密）、第一頁簽核與保密、第 6 節併基本資料、候補名單表格、英文版翻譯
 EMB28.append('mv123.js')   # 工作代號 1123A 資料搬家：本機檔案 → 線上版（postMessage）或備份檔；原生 setItem 寫入
 EMB28.append('mc1201.js')   # 1201A S3 前台「我的案件」分「進行中／已解決」、一列一件（覆寫 window.kgmMyCasesBodyR920H，資料與篩選沿用 0920H）
+EMB28.append('st1201.js')   # 1201A S2 航班狀態編輯可選中停航點、前台航班動態那天拆兩段
 # K3：r57 航線頁直接呼叫閉包裡的 newRouteHtml7()，window.kgmNewRouteHtmlR57 換掉也不會被叫到 → 改走 window（nf120 包在上面）
 RW('r57 newroute via window R1120A',"+'</tbody></table></div></section>'+newRouteHtml7()+newAirportHtml7();","+'</tbody></table></div></section>'+(window.kgmNewRouteHtmlR57||newRouteHtml7)()+newAirportHtml7();   /* 1120A K3：走 window，nf120 兩步驟表單才看得到 */")
 # L5（使用者：「HKG/MFM/MNL/OKA全數改EQV喔」）：香港、澳門、馬尼拉原本就是 EQV；沖繩五組（原本 B78X／A21N 固定）與馬尼拉 KX253／254（A21N 固定）改 EQV（原始碼寫舊班號）
@@ -1094,6 +1095,9 @@ RW('r152 pend width R1201A',".k152-pend{margin:0 0 16px;border:1px solid #E7D6A8
 # S3：「我的案件」新版面（js/mc1201.js）要用 0920H 閉包裡的篩選／狀態函式 → 匯出，不另寫一套
 RW('mc920 export R1201A',"window.kgmOpenMyCaseR920H=function(no){",
    "window.kgmMine920H_R1201A=mine920H;window.kgmDone920H_R1201A=done920H;window.kgmStat920H_R1201A=stat920H;   /* 1201A S3 */\nwindow.kgmOpenMyCaseR920H=function(no){")
+# S2：時刻異動可選中停航點（js/st1201.js）—— 航班動態卡片的經停列加「原定直飛」
+RW('st1201 card R1201A',"+(f0.partner?'':'<span>'+(Z?'同一架飛機':'Same aircraft')+'</span>')+'</div>'",
+   "+(f0.partner?'':'<span>'+(Z?'同一架飛機':'Same aircraft')+'</span>')+(j.stopR1201A?'<span class=\"st1201-o\">'+(Z?'時刻異動・原定直飛 ':'Schedule change · originally nonstop ')+E(j.stopR1201A.fr)+' '+E(j.stopR1201A.sDep)+' → '+E(j.stopR1201A.to)+' '+E(j.stopR1201A.sArr)+'</span>':'')+'</div>'")
 # ══ 新長程式嵌入 ══
 _ch27=open('../1026C/js/ch27.js',encoding='utf-8').read()
 RW('r28 embed',_ch27,_ch27+''.join(JS(n) for n in EMB28))
