@@ -3,9 +3,9 @@ const {chromium}=require('playwright');const F=process.argv[2]||'/tmp/j/kgm.html
 (async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1500,height:1000}})).newPage();await p.route(/workers\.dev/,r=>r.abort());
  const errs=[],dlg=[];p.on('pageerror',e=>{if(!/寄信服務/.test(e.message))errs.push(e.message.slice(0,150))});p.on('dialog',d=>{dlg.push(d.message().slice(0,120));d.accept()});
  await p.goto('file://'+F,{waitUntil:'domcontentloaded',timeout:300000});await p.waitForTimeout(25000);
- const D=await p.evaluate(()=>addDays(todayISO(),2));
+ const D=await p.evaluate(()=>addDays(todayISO(),3));
  await p.evaluate(D=>{S.adminAuthed=true;S.adminUser={name:'CEO',empId:'MASTER',role:'ceo'};S.view='admin';S.adminTab='status';S.adSearchFr='BOS';S.adSearchTo='TPE';S.adSearchDate=D;S.adEditKey='';render()},D);
- await p.waitForTimeout(1500);await p.click('button[onclick^="S.adEditKey="]');await p.waitForTimeout(1500);
+ await p.waitForTimeout(1500);await p.evaluate(()=>document.querySelector('button[onclick^="S.adEditKey="]').click());await p.waitForTimeout(1500);
  const vis=()=>p.evaluate(()=>{const v=e=>!!(e&&e.offsetParent);return {st:document.getElementById('adStatus').value,divert:v(document.getElementById('adDivertTo')&&document.getElementById('adDivertTo').closest('.k28-edit > div > div')),dvc:[...document.querySelectorAll('.k28-dvc')].some(v),block:v(document.querySelector('.st1201')),depIn:!!document.querySelector('.st1201 #adNewDep'),arrIn:!!document.querySelector('.st1201 #adNewArr')}});
  console.log('VIS0',JSON.stringify(await vis()));
  const vals=()=>p.evaluate(()=>{const g=id=>(document.getElementById(id)||{}).value;return {ap:g('adStopAp'),sa:g('adStopArr')+'+'+g('adStopArrDD'),sd:g('adStopDep')+'+'+g('adStopDepDD'),dep:g('adNewDep')+'+'+g('adDepDD'),arr:g('adNewArr')+'+'+g('adArrDD'),pv:(document.querySelector('.st1201-pv')||{}).innerText}});

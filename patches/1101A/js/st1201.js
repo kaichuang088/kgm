@@ -22,12 +22,17 @@
   window.kgmStopFieldsR1201A=function(k){try{var P=parts(k);if(!P)return '';var Z=z(),s=((S.flightOverrides||{})[k]||{}).stopR1201A||{};
       var slot=function(id){return '<span class="st1201-slot" data-slot="'+id+'"></span>'};
       return '<div class="st1201" style="grid-column:1/-1"><div class="st1201-h"><b>'+(Z?'時刻（起飛・中停・抵達）':'Times (departure · stop · arrival)')+'</b>'
-        +'<small>'+(Z?'改時間只要填這一塊（當地時間）。要加中停就選中停機場，抵達中停站、離開中停站、最後抵達會自動估算，也可以自己改；不加中停就讓中停機場空白。':'Local times. Pick a stop airport to add a stop; the rest is estimated and can be overridden.')+'</small></div>'
-        +'<div class="st1201-row"><span class="st1201-n">1</span><div class="st1201-f"><label>'+(Z?'起飛 ':'Departs ')+E(P.f.fr)+'</label>'+slot('adNewDep')+'</div><div class="st1201-f s"><label>'+(Z?'起飛日':'Day')+'</label>'+slot('adDepDD')+'</div></div>'
-        +'<div class="st1201-row"><span class="st1201-n">2</span><div class="st1201-f"><label>'+(Z?'中停機場（選填）':'Stop (optional)')+' <button type="button" class="st1201-x" onclick="kgmStopClearR1201A()">'+(Z?'✕ 不中停':'✕ No stop')+'</button></label><select id="adStopAp" class="inp"><option value="">'+(Z?'不中停':'No stop')+'</option>'+apOpts(s.ap,P)+'</select></div>'
-        +'<div class="st1201-f"><label>'+(Z?'抵達中停站':'Arrive stop')+'</label><input id="adStopArr" class="inp" placeholder="'+(Z?'自動':'auto')+'" value="'+E(s.arr||'')+'"></div><div class="st1201-f s"><label>'+(Z?'抵達日':'Day')+'</label>'+ddSel('adStopArrDD',s.arrDD)+'</div>'
-        +'<div class="st1201-f"><label>'+(Z?'離開中停站':'Depart stop')+'</label><input id="adStopDep" class="inp" placeholder="'+(Z?'自動':'auto')+'" value="'+E(s.dep||'')+'"></div><div class="st1201-f s"><label>'+(Z?'起飛日':'Day')+'</label>'+ddSel('adStopDepDD',s.depDD)+'</div></div>'
-        +'<div class="st1201-row"><span class="st1201-n">3</span><div class="st1201-f"><label>'+(Z?'最後抵達 ':'Arrives ')+E(P.f.to)+'</label>'+slot('adNewArr')+'</div><div class="st1201-f s"><label>'+(Z?'抵達日':'Day')+'</label>'+slot('adArrDD')+'</div></div>'
+        +'<small>'+(Z?'只填要改的格子（當地時間），空白＝照班表。選了中停機場，第 2 列與終點抵達會自動估算，也可以自己改；按 ✕ 取消中停。':'Local times. Pick a stop airport to add a stop; the rest is estimated and can be overridden.')+'</small></div>'
+        /* 1201A 第四輪（使用者：「I feel img3 still not organized」）：三列對齊成一張表——欄位固定：航點／抵達（當地）／日／起飛（當地）／日；
+           起點只有起飛、終點只有抵達（空格寫「—」），時間欄固定寬，不再一格拉滿整行。欄位 id 不變。 */
+        +'<div class="st1201-g" role="table">'
+        +'<div class="st1201-gh" role="row"><span></span><span>'+(Z?'航點':'Airport')+'</span><span>'+(Z?'抵達（當地）':'Arrive (local)')+'</span><span>'+(Z?'抵達日':'Day')+'</span><span>'+(Z?'起飛（當地）':'Depart (local)')+'</span><span>'+(Z?'起飛日':'Day')+'</span></div>'
+        +'<div class="st1201-gr" role="row"><span class="st1201-n">1</span><div class="st1201-ap"><b>'+E(P.f.fr)+'</b><span>'+E(city(P.f.fr))+'</span><em>'+(Z?'起點':'Origin')+'</em></div><span class="st1201-na">—</span><span class="st1201-na">—</span>'+slot('adNewDep')+slot('adDepDD')+'</div>'
+        +'<div class="st1201-gr stop" role="row"><span class="st1201-n">2</span><div class="st1201-ap"><div class="st1201-sp"><select id="adStopAp" class="inp"><option value="">'+(Z?'不中停':'No stop')+'</option>'+apOpts(s.ap,P)+'</select><button type="button" class="st1201-x" title="'+(Z?'取消中停':'Remove stop')+'" onclick="kgmStopClearR1201A()">✕</button></div><em>'+(Z?'中停（選填）':'Stop (optional)')+'</em></div>'
+        +'<input id="adStopArr" class="inp" placeholder="'+(Z?'自動':'auto')+'" value="'+E(s.arr||'')+'">'+ddSel('adStopArrDD',s.arrDD)
+        +'<input id="adStopDep" class="inp" placeholder="'+(Z?'自動':'auto')+'" value="'+E(s.dep||'')+'">'+ddSel('adStopDepDD',s.depDD)+'</div>'
+        +'<div class="st1201-gr" role="row"><span class="st1201-n">3</span><div class="st1201-ap"><b>'+E(P.f.to)+'</b><span>'+E(city(P.f.to))+'</span><em>'+(Z?'終點':'Destination')+'</em></div>'+slot('adNewArr')+slot('adArrDD')+'<span class="st1201-na">—</span><span class="st1201-na">—</span></div>'
+        +'</div>'
         +'<div class="st1201-pv"></div>'+(s.ap?crewHtml(s):'')+'</div>'}catch(_){return ''}};
   /* 中停機場：下拉（第一個選項「不中停」＝取消中停；ap25 會把它變成可搜尋的航點選擇器，選擇器最上面也有「不中停」） */
   function apOpts(cur,P){var A={};try{[].concat(typeof FLIGHTS!=='undefined'?FLIGHTS:[],S.customFlights||[]).forEach(function(f){if(f&&!f.partner){A[f.fr]=1;A[f.to]=1}})}catch(_){}
@@ -74,7 +79,8 @@
   function syncPanel(src){try{try{cancelTyped()}catch(_){}var box=document.querySelector('.k28-edit'),blk0=box&&box.querySelector('.st1201');if(!box||!blk0)return;var k=S.adEditKey,P=parts(k);if(!P)return;var Z=z();
       /* 原本的四個欄位搬進來（同一個元素、同一個 id） */
       [].forEach.call(blk0.querySelectorAll('.st1201-slot'),function(sl){var id=sl.getAttribute('data-slot'),el=document.getElementById(id);if(el&&el.parentNode!==sl){var wrap=el.closest('.k28-edit > div > div')||el.parentNode;sl.appendChild(el);if(wrap&&wrap!==sl&&!wrap.contains(sl)&&!wrap.querySelector('input,select,textarea'))wrap.style.display='none'}});
-      try{var nd=document.getElementById('adNewDep'),sd0=seaF(P.f,P.date);if(nd)nd.placeholder=(Z?'班表 ':'Sched ')+sd0.dep+(Z?'（不改就空白）':'');var na0=document.getElementById('adNewArr');if(na0&&!document.getElementById('adStopAp').value)na0.placeholder=(Z?'班表 ':'Sched ')+sd0.arr}catch(_){}
+      ['adDepDD','adArrDD'].forEach(function(id){var e=document.getElementById(id);if(!e||e.__st1201dd)return;e.__st1201dd=1;[].forEach.call(e.options,function(o){var v=parseInt(o.value,10);if(isNaN(v))return;o.textContent=v===0?(Z?'當天':'same day'):(v>0?'+'+v:'−'+(-v))})});   /* 1201A 第四輪：日欄選項跟中停那兩格一樣短（原本 Same day (+0) 被截斷） */
+      try{var nd=document.getElementById('adNewDep'),sd0=seaF(P.f,P.date);if(nd)nd.placeholder=(Z?'班表 ':'Sched ')+sd0.dep;var na0=document.getElementById('adNewArr');if(na0&&!document.getElementById('adStopAp').value)na0.placeholder=(Z?'班表 ':'Sched ')+sd0.arr}catch(_){}
       /* 依狀態顯示 */
       var st=(document.getElementById('adStatus')||{}).value||'',dv=st==='Diverted';
       var dvT=document.getElementById('adDivertTo'),dvW=dvT&&(dvT.closest('.k28-edit > div > div')||dvT.parentNode);if(dvW)dvW.style.display=dv?'':'none';
@@ -209,6 +215,7 @@
       if(!((fr===f.fr&&to===s.ap&&D===P.date)||(fr===s.ap&&to===f.to&&D===addD(P.date,s.depDD))))return;
       var j=window.kgmStopSplitR1201A([{legs:[{f:seaF(f,P.date),d:P.date}],via:null}])[0];if(j&&j.legs.length===2)out.push(j)})}catch(_){}return out};
   /* ── ② 組員 ── */
+  var CV=2;   /* 1201A 第四輪：換人紀錄版本（舊紀錄挑了虛擬組員 → 一律重算） */
   function FM(t){try{return window.kgmTypeFamilyR121?window.kgmTypeFamilyR121(t):t}catch(_){return t}}
   function has(d){try{return !!(window.kgmCrewHasDayR121&&window.kgmCrewHasDayR121(d))}catch(_){return false}}
   var INNER=null;   /* 這一層包之前的班表函式（換人之前） */
@@ -221,55 +228,59 @@
     return best(720)||best(180)}   /* 先找落地到接手起飛有 12 小時休息的最晚一班；沒有才找 3 小時以上的 */
   function dhBack(I){var ap=I.s.ap;for(var k=0;k<=2;k++){var d=addD(I.dA,k),L=ownLegs(ap,'TPE',d).map(function(x){return {code:x.code,date:d,dep:x.dep,arr:x.arr,dd:+x.dd||0,td:absM(d,x.dep,ap)}}).filter(function(x){return x.td>=I.tA+600});
       if(L.length){L.sort(function(a,b){return a.td-b.td});return L[0]}}return null}
-  function crewEval(k){var ov=(S.flightOverrides||{})[k],s=ov&&ov.stopR1201A;if(!s||!s.ap)return null;var P=parts(k);if(!P)return null;var sig=sigOf(s,ov);if(s.crew&&s.crew.sig===sig)return s.crew;
+  function crewEval(k){var ov=(S.flightOverrides||{})[k],s=ov&&ov.stopR1201A;if(!s||!s.ap)return null;var P=parts(k);if(!P)return null;var sig=sigOf(s,ov);if(s.crew&&s.crew.sig===sig&&s.crew.v===CV)return s.crew;
     var I=info(P.f,P.date);if(!I)return null;var d=I.d1;if(!has(d))return null;   /* 班表還沒算到這天 → 背景再看 */
     var p=planRaw(d),pf=((p&&p.flights)||[]).filter(function(x){return x&&x.code===P.code&&x.fr===P.f.fr&&x.to===P.f.to})[0],el=I.tF-I.t0,now=new Date().toISOString();
-    if(!pf){s.crew={sig:sig,need:null,elapsed:el,at:now};return s.crew}
+    if(!pf){s.crew={v:CV,sig:sig,need:null,elapsed:el,at:now};return s.crew}
     var cap=+((pf.complement||{}).cap)||0,cn=(pf.complement||{}).n||(pf.pilots||[]).length;
-    if(!cap||el<=cap){s.crew={sig:sig,need:false,elapsed:el,cap:cap,n:cn,at:now};return s.crew}
+    if(!cap||el<=cap){s.crew={v:CV,sig:sig,need:false,elapsed:el,cap:cap,n:cn,at:now};return s.crew}
     var pool=null;try{pool=kgmCrewPoolR121()}catch(_){}if(!pool)return null;
     var by={};(pool.pilots||[]).concat(pool.cabin||[]).forEach(function(x){if(x&&x.empId)by[x.empId]=x});
+    /* 1201A 第四輪（使用者：「你圖二的這些 is made up? cannot!!」）：組員池裡 95% 是排班引擎補的虛擬組員（virtualR121，員工檔沒有這個人，組員名單搜不到）
+       → 接手組員只挑員工檔裡在職、職類相同的真人（S.staff）；找不到就列為「找不到可派的真人」，不再拿虛擬組員頂。 */
+    var RS=realMap();
     var B={};[addD(I.d2,-1),I.d2,addD(I.d2,1)].forEach(function(x){busyOn(x,B)});(pf.pilots||[]).concat(pf.cabin||[]).forEach(function(c){if(c)B[c.empId]=1});
     Object.keys(S.flightOverrides||{}).forEach(function(kk){var c=((S.flightOverrides[kk]||{}).stopR1201A||{}).crew;if(kk!==k&&c&&c.ins&&Math.abs(Date.parse(c.d2||'2000-01-01')-Date.parse(I.d2))<=2*864e5)c.ins.forEach(function(x){B[x.inId]=1})});   /* 別的中停換人已經用掉的 */
     var sb=[];try{var p2=has(I.d2)?planRaw(I.d2):null;sb=((p2&&p2.standby)||[]).map(function(x){return x.empId})}catch(_){}
     var bkk=/BKK/.test(P.f.fr+P.f.to+s.ap),fam=FM(pf.type);
     function off(id){try{return !!(window.kgmCrewOffR928&&window.kgmCrewOffR928(id,I.d2))}catch(_){return false}}
     function pick(role,c){var rc=c.rankCode||c.rank,L0=role==='pilot'?(pool.pilots||[]):(pool.cabin||[]);
-      var ok=function(x){if(!x||B[x.empId]||off(x.empId)||(x.base||'TPE')!=='TPE'||(!bkk&&x.nat22==='TH'))return false;return role==='pilot'?(x.role==='pilot'&&(x.fam||x.rating)===fam&&x.rank===rc):(x.role==='cabin'&&x.rank===rc)};
+      var ok=function(x){if(!x||!RS[x.empId]||RS[x.empId].role!==role||B[x.empId]||off(x.empId)||(x.base||'TPE')!=='TPE'||(!bkk&&x.nat22==='TH'))return false;return role==='pilot'?(x.role==='pilot'&&(x.fam||x.rating)===fam&&x.rank===rc):(x.role==='cabin'&&x.rank===rc)};
       var tiers=[sb.map(function(id){return by[id]}).filter(ok),L0.filter(function(x){return x.reserve&&ok(x)}),L0.filter(ok)];
       for(var t=0;t<tiers.length;t++){var L=tiers[t];if(L.length){L.sort(function(a,b){return H(I.d2+P.code+a.empId)-H(I.d2+P.code+b.empId)});B[L[0].empId]=1;return {x:L[0],from:['standby','reserve','pool'][t]}}}return null}
-    var ins=[],miss=0;
-    (pf.pilots||[]).forEach(function(c){if(!c)return;var r=pick('pilot',c);if(!r){miss++;return}ins.push({role:'pilot',outId:c.empId,outName:c.name,inId:r.x.empId,inName:r.x.name,pos:c.posCode||'',posZH:c.posZH||c.rank||'',from:r.from})});
-    (pf.cabin||[]).forEach(function(c){if(!c)return;var r=pick('cabin',c);if(!r){miss++;return}ins.push({role:'cabin',outId:c.empId,outName:c.name,inId:r.x.empId,inName:r.x.name,pos:c.posCode||'',posZH:c.posZH||c.rank||'',from:r.from})});
-    var rec={sig:sig,need:true,elapsed:el,cap:cap,n:cn,ins:ins,miss:miss,d1:d,d2:I.d2,dA:I.dA,ap:s.ap,code:P.code,fr:P.f.fr,to:P.f.to,type:pf.type||'',dhIn:dhIn(I),dhBack:dhBack(I),at:now};
+    var ins=[],miss=0,missL=[];
+    (pf.pilots||[]).forEach(function(c){if(!c)return;var r=pick('pilot',c);if(!r){miss++;missL.push({role:'pilot',outId:c.empId,outName:c.name,posZH:c.posZH||c.rank||'',virt:!RS[c.empId]});return}ins.push({role:'pilot',outId:c.empId,outName:c.name,outVirt:!RS[c.empId],inId:r.x.empId,inName:r.x.name,pos:c.posCode||'',posZH:c.posZH||c.rank||'',from:r.from})});
+    (pf.cabin||[]).forEach(function(c){if(!c)return;var r=pick('cabin',c);if(!r){miss++;missL.push({role:'cabin',outId:c.empId,outName:c.name,posZH:c.posZH||c.rank||'',virt:!RS[c.empId]});return}ins.push({role:'cabin',outId:c.empId,outName:c.name,outVirt:!RS[c.empId],inId:r.x.empId,inName:r.x.name,pos:c.posCode||'',posZH:c.posZH||c.rank||'',from:r.from})});
+    var rec={v:CV,sig:sig,need:true,elapsed:el,cap:cap,n:cn,ins:ins,miss:miss,missL:missL,d1:d,d2:I.d2,dA:I.dA,ap:s.ap,code:P.code,fr:P.f.fr,to:P.f.to,type:pf.type||'',dhIn:dhIn(I),dhBack:dhBack(I),at:now};
     s.crew=rec;
     try{if(typeof notifyStaff==='function'){var Z=z(),m2=I.d2.slice(5).replace('-','/'),m1=I.d1.slice(5).replace('-','/');
       ins.forEach(function(x){
-        notifyStaff(x.inId,Z?('【中停換組員・待命接手】'+m2+' '+P.code+' '+s.ap+'→'+P.f.to+' '+s.dep+' 起飛，請接手執飛（原 '+x.outName+'）。'+(rec.dhIn?('請搭 '+rec.dhIn.date.slice(5).replace('-','/')+' '+rec.dhIn.code+' '+rec.dhIn.dep+' TPE→'+s.ap+'（DH）前往。'):('TPE→'+s.ap+' 沒有 KGM 直飛班，交通另行通知。')))
+        notifyStaff(x.inId,Z?('【中停換組員・'+({standby:'待命',reserve:'後備'}[x.from]||'')+'接手】'+m2+' '+P.code+' '+s.ap+'→'+P.f.to+' '+s.dep+' 起飛，請接手執飛（原 '+x.outName+'）。'+(rec.dhIn?('請搭 '+rec.dhIn.date.slice(5).replace('-','/')+' '+rec.dhIn.code+' '+rec.dhIn.dep+' TPE→'+s.ap+'（DH）前往。'):('TPE→'+s.ap+' 沒有 KGM 直飛班，交通另行通知。')))
           :('[Stop crew change] Please operate '+P.code+' '+s.ap+'→'+P.f.to+' on '+m2+' (replacing '+x.outName+').'));
         notifyStaff(x.outId,Z?('【中停換組員】'+m1+' '+P.code+' 改為經停 '+s.ap+'，您飛到 '+s.ap+' 為止（'+s.ap+'→'+P.f.to+' 由 '+x.inName+' 接手）。'+(rec.dhBack?('回程請搭 '+rec.dhBack.date.slice(5).replace('-','/')+' '+rec.dhBack.code+' '+rec.dhBack.dep+' '+s.ap+'→TPE（DH）。'):'回程交通另行通知。')+'本班照原排班計薪。')
           :('[Stop crew change] You operate '+P.code+' only to '+s.ap+'; '+x.inName+' takes over. Paid as rostered.'))})}}catch(_){}
     return rec}
   window.kgmStopCrewEvalR1201A=crewEval;
+  function realMap(){var m={};try{(S.staff||[]).forEach(function(x){if(x&&x.empId&&(x.employmentStatus||'active')==='active'&&x.active!==false&&(x.role==='pilot'||x.role==='cabin'))m[x.empId]=x})}catch(_){}return m}   /* 跟組員名單（staff196）同一個條件 */
   function tick(){try{if(!window.KGM_FULLDONE_1006A)return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;var O=S.flightOverrides||{},t=addD(T(),-1),ch=0;
-      Object.keys(O).forEach(function(k){var ov=O[k],s=ov&&ov.stopR1201A;if(!s||!s.ap||k.split('_').pop()<t)return;if(s.crew&&s.crew.sig===sigOf(s,ov))return;if(crewEval(k))ch++});
+      Object.keys(O).forEach(function(k){var ov=O[k],s=ov&&ov.stopR1201A;if(!s||!s.ap||k.split('_').pop()<t)return;if(s.crew&&s.crew.sig===sigOf(s,ov)&&s.crew.v===CV)return;if(crewEval(k))ch++});
       if(ch){window.__st1201v=(window.__st1201v||0)+1;try{save()}catch(_){}}}catch(e){try{console.warn('st1201 tick',e)}catch(_){}}}
   window.kgmStopCrewTickR1201A=tick;setInterval(tick,60000);setTimeout(tick,20000);
   function crewHtml(s){var c=s.crew,Z=z();
     if(!c)return '<div class="st1201-c">'+(Z?'組員：這天的組員班表還沒算好；算好後系統會自動判斷要不要在中停站換組員（背景每分鐘看一次）。':'Crew: decided automatically once this day\'s roster is built.')+'</div>';
     if(c.need===null)return '<div class="st1201-c">'+(Z?'組員：班表上這一班沒有派組員，不需換人。':'Crew: none rostered on this flight.')+'</div>';
     if(!c.need)return '<div class="st1201-c ok">'+(Z?('組員：原組員飛完全程（起飛到最後落地 '+hm(c.elapsed)+'，'+c.n+' 人制上限 '+hm(c.cap)+'）。'):('Crew: original crew continues ('+hm(c.elapsed)+' ≤ '+hm(c.cap)+').'))+'</div>';
-    var src={standby:Z?'待命':'standby',reserve:Z?'後備':'reserve',pool:Z?'當天空班':'off duty'};
+    var src={standby:Z?'待命':'standby',reserve:Z?'後備':'reserve',pool:Z?'前後一天沒勤務':'off duty'},vt=function(v){return v?'<i class="st1201-v">'+(Z?'系統虛擬組員':'virtual')+'</i>':''};
     return '<div class="st1201-c chg"><b>'+(Z?'中停站換組員':'Crew change at stop')+'</b>　'+(Z?('起飛到最後落地 '+hm(c.elapsed)+'，超過 '+c.n+' 人制上限 '+hm(c.cap)+' → '+E(c.ap)+'→'+E(c.to)+' 由接手組員執飛'):(hm(c.elapsed)+' > '+hm(c.cap)))
-      +'<ul>'+(c.ins||[]).map(function(x){return '<li>'+E(x.posZH||x.pos||x.role)+'　'+E(x.outName)+' → <b>'+E(x.inName)+'</b>（'+E(x.inId)+'・'+src[x.from]+'）</li>'}).join('')+'</ul>'
-      +(c.miss?'<p class="warn">'+(Z?('還有 '+c.miss+' 個位置找不到可派的人，請人工安排。'):(c.miss+' position(s) unfilled.'))+'</p>':'')
+      +'<ul>'+(c.ins||[]).map(function(x){return '<li>'+E(x.posZH||x.pos||x.role)+'　'+E(x.outName)+vt(x.outVirt)+' → <b>'+E(x.inName)+'</b>（'+E(x.inId)+'・'+src[x.from]+'）</li>'}).join('')+'</ul>'
+      +(c.miss?'<p class="warn">'+(Z?('以下 '+c.miss+' 個位置找不到可派的真人組員（員工檔裡同職級、同機型、前後一天沒勤務的人都排滿了），原組員仍排在全程，請人工安排：'):(c.miss+' position(s): no real crew available; original crew still rostered — assign manually:'))+'</p><ul class="miss">'+(c.missL||[]).map(function(x){return '<li>'+E(x.posZH||x.role)+'　'+E(x.outName)+vt(x.virt)+'</li>'}).join('')+'</ul>':'')
       +'<p>'+(c.dhIn?((Z?'接手組員 DH：':'Inbound DH: ')+E(c.dhIn.date.slice(5)+' '+c.dhIn.code+' '+c.dhIn.dep+' TPE→'+c.ap)):(Z?('TPE→'+E(c.ap)+' 沒有 KGM 直飛班，接手組員交通請另外安排。'):'No KGM flight to position crew.'))
       +'<br>'+(c.dhBack?((Z?'原組員回程 DH：':'Return DH: ')+E(c.dhBack.date.slice(5)+' '+c.dhBack.code+' '+c.dhBack.dep+' '+c.ap+'→TPE')):(Z?'原組員回程沒有 KGM 直飛班，請另外安排。':'No KGM return flight.'))+'</p></div>'}
   /* 班表最外層：那一班標中停；要換人 → 原組員那一段到中停站為止、接手組員多 DH＋第二段、原組員隔天 DH 回台北 */
   var IX=null,IXV=-1,IXT=0;
   function ix(){var now=Date.now();if(IX&&IXV===window.__st1201v&&now-IXT<5000)return IX;IX={};IXV=window.__st1201v;IXT=now;var O=S.flightOverrides||{};
     Object.keys(O).forEach(function(k){var ov=O[k],s=ov&&ov.stopR1201A;if(!s||!s.ap||/^(Cancelled|Diverted)$/.test(ov.status||''))return;var P=parts(k);if(!P)return;
-      var e={k:k,P:P,s:s,c:(s.crew&&s.crew.sig===sigOf(s,ov))?s.crew:null},dd=[P.date];if(dd.indexOf(addD(P.date,+ov.depDD||0))<0)dd.push(addD(P.date,+ov.depDD||0));
+      var e={k:k,P:P,s:s,c:(s.crew&&s.crew.sig===sigOf(s,ov)&&s.crew.v===CV)?s.crew:null},dd=[P.date];if(dd.indexOf(addD(P.date,+ov.depDD||0))<0)dd.push(addD(P.date,+ov.depDD||0));
       if(e.c&&e.c.need){[e.c.d2,e.c.dhIn&&e.c.dhIn.date,e.c.dhBack&&e.c.dhBack.date].forEach(function(x){if(x&&dd.indexOf(x)<0)dd.push(x)})}
       dd.forEach(function(x){(IX[x]=IX[x]||[]).push(e)})});return IX}
   function applyPlan(d,r){try{if(!r||!r.flights)return r;var L=ix()[d];if(!L)return r;
@@ -283,7 +294,7 @@
               x.legs[i]=Object.assign({},l,{to:c.ap,route:c.fr+'–'+c.ap,arr:e.s.arr,block:I.tA-I.t0,blockStr:hm(I.tA-I.t0),stopOutR1201A:1,remark:(Z?('中停 '+c.ap+' 換組員（'+c.ap+'→'+c.to+' 由 '+m.inName+' 接手），照原排班計薪'):('Crew change at '+c.ap+'; paid as rostered'))})}})}
           if(m.outId===empId&&c.dhBack&&x.date===c.dhBack.date&&!(x.legs||[]).some(function(l){return l&&l.stopDhR1201A===2}))(x.legs=x.legs||[]).push({code:'DH',route:c.ap+'–TPE',fr:c.ap,to:'TPE',dep:c.dhBack.dep,arr:c.dhBack.arr,type:'—',tail:'',block:0,blockStr:'DH',rank:'',deadhead:true,dhR913:true,remark:Z?'DH · 中停換組員回程':'DH · return after stop crew change',dhFlightR1004B:c.dhBack.code,dhOpR1004B:'',dhDateR1004B:c.dhBack.date,date:x.date,stopDhR1201A:2});
           if(m.inId===empId&&c.dhIn&&x.date===c.dhIn.date&&!(x.legs||[]).some(function(l){return l&&l.stopDhR1201A===1}))(x.legs=x.legs||[]).push({code:'DH',route:'TPE–'+c.ap,fr:'TPE',to:c.ap,dep:c.dhIn.dep,arr:c.dhIn.arr,type:'—',tail:'',block:0,blockStr:'DH',rank:'',deadhead:true,dhR913:true,remark:Z?'DH · 中停接手前往':'DH · positioning for stop crew change',dhFlightR1004B:c.dhIn.code,dhOpR1004B:'',dhDateR1004B:c.dhIn.date,date:x.date,stopDhR1201A:1});
-          if(m.inId===empId&&x.date===c.d2&&!(x.legs||[]).some(function(l){return l&&l.stopInR1201A})){(x.legs=x.legs||[]).push({code:c.code,route:c.ap+'–'+c.to,fr:c.ap,to:c.to,dep:e.s.dep,arr:I.arr,type:c.type,tail:'',block:I.tF-I.tD,blockStr:hm(I.tF-I.tD),rank:(Z?'待命接手（原 ':'Standby cover (was ')+m.outName+')',deadhead:false,dhR913:false,remark:Z?('中停 '+c.ap+' 換組員接手'):'Stop crew change cover',date:x.date,stopInR1201A:1});
+          if(m.inId===empId&&x.date===c.d2&&!(x.legs||[]).some(function(l){return l&&l.stopInR1201A})){(x.legs=x.legs||[]).push({code:c.code,route:c.ap+'–'+c.to,fr:c.ap,to:c.to,dep:e.s.dep,arr:I.arr,type:c.type,tail:'',block:I.tF-I.tD,blockStr:hm(I.tF-I.tD),rank:(Z?(({standby:'待命',reserve:'後備'}[m.from]||'')+'接手（原 '):'Cover (was ')+m.outName+')',deadhead:false,dhR913:false,remark:Z?('中停 '+c.ap+' 換組員接手'):'Stop crew change cover',date:x.date,stopInR1201A:1});
             x.blockMin=(+x.blockMin||0)+(I.tF-I.tD);x.standby=null}
           (x.legs||[]).sort(function(a,b){return String(a.dep||'').localeCompare(String(b.dep||''))})})})})}catch(_){}return r}
   function wrapPlan(){var O=window.kgmCrewPlanR121;if(typeof O!=='function'||O.__st1201)return;INNER=O;var w=function(d){return applyPlan(d||T(),O.apply(this,arguments))};try{Object.keys(O).forEach(function(k){if(!(k in w))w[k]=O[k]})}catch(_){}w.__st1201=1;window.kgmCrewPlanR121=w}
@@ -301,13 +312,21 @@
     '.st1201{background:#F4F9F6;border:1px dashed rgba(11,61,46,.35);border-radius:12px;padding:10px 12px;margin:2px 0}'
    +'.st1201-h b{display:block;font-size:12.5px;color:#0B3D2E}.st1201-h small{display:block;font-size:11px;color:#55605B;line-height:1.6;margin:2px 0 8px}'
    +'.st1201{padding:14px 16px!important}.st1201-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding:10px 0;border-top:1px dashed rgba(11,61,46,.18)}.st1201-n{flex:0 0 26px;height:26px;border-radius:50%;background:#0B3D2E;color:#fff;font:800 12px system-ui;display:inline-flex;align-items:center;justify-content:center;margin-bottom:6px}'
+   +'.st1201-g{display:grid;grid-template-columns:28px minmax(190px,1fr) 118px 104px 118px 104px;column-gap:10px;align-items:center;margin-top:4px}'
+   +'.st1201-gh,.st1201-gr{display:contents}.st1201-gh span{font:700 10.5px system-ui,sans-serif;letter-spacing:.06em;color:#7A857F;padding:0 2px 6px;border-bottom:1px solid rgba(11,61,46,.15)}'
+   +'.st1201-gr>*{margin:8px 0}.st1201-g .inp,.st1201-g select{width:100%!important;min-width:0!important;box-sizing:border-box;height:38px;font-variant-numeric:tabular-nums}.st1201-g .st1201-slot{display:block;min-width:0}'
+   +'.st1201-ap{display:flex;align-items:baseline;gap:8px;min-width:0;flex-wrap:wrap}.st1201-ap b{font:800 15px ui-monospace,Menlo,monospace;color:#0B3D2E;letter-spacing:.04em}.st1201-ap span{font-size:13px;color:#33443C}.st1201-ap em{font-style:normal;font-size:10.5px;font-weight:700;color:#8A938E;padding:1px 7px;border-radius:999px;background:#E8EFEB}'
+   +'.st1201-gr.stop .st1201-ap{flex-direction:column;align-items:stretch;gap:4px}.st1201-gr.stop .st1201-ap em{align-self:flex-start}.st1201-sp{display:flex;gap:6px;align-items:center}.st1201-sp>*:first-child{flex:1 1 auto;min-width:0}'
+   +'.st1201-na{color:#B9BFBB;text-align:center;font-size:13px}.st1201-g .st1201-n{margin:0}'
+   +'.st1201-sp .st1201-x{margin:0;flex:0 0 30px;width:30px;height:30px;padding:0;border-radius:50%;font-size:13px}'
+   +'@media(max-width:820px){.st1201-g{grid-template-columns:24px minmax(0,1fr) 78px minmax(0,1fr) 78px;column-gap:8px}.st1201-gh>:nth-child(2){display:none}.st1201-gh>:nth-child(3),.st1201-gr>:nth-child(3){grid-column:2}.st1201-gr>.st1201-n{grid-column:1}.st1201-gr>.st1201-ap{grid-column:2/-1;margin-bottom:0}.st1201-gr>:nth-child(n+3){margin-top:4px}}'
    +'.st1201-f{flex:1 1 150px;min-width:120px}.st1201-f.s{flex:0 0 110px;min-width:96px}.st1201-f label{display:block;font:700 10.5px system-ui,sans-serif!important;letter-spacing:.08em;color:#55605B!important;margin-bottom:5px!important}.st1201-slot{display:block}.st1201-slot small{display:none}'
    +'.k920-t tr.k1201-real td{background:#FFF8E6!important}.k1201-rb{display:inline-block;margin-left:6px;font-style:normal;font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;background:#C9A661;color:#1F2A25}'
    +'.st1201-x{margin-left:8px;border:1px solid #D9B8B0;background:#fff;color:#A3412F;border-radius:999px;padding:1px 9px;font:700 10.5px system-ui;cursor:pointer;letter-spacing:0}.st1201-x:hover{background:#A3412F;color:#fff}.st1201-mv{margin-top:6px}'
    +'.st1201-pv{margin-top:6px;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #CFE3D8;font-size:12.5px;color:#33443C;line-height:1.6}.st1201-pv b{font-family:ui-monospace,Menlo,monospace;color:#0B3D2E}'
    +'.fs20-stop .st1201-o{color:#8A6D1F}'
    +'.st1201-c{margin-top:8px;font-size:12px;color:#33443C;background:#fff;border:1px solid #E4E9E6;border-radius:10px;padding:8px 12px;line-height:1.65}.st1201-c.ok{border-color:#CFE3D8}.st1201-c.chg{border-color:#E7D6A8;background:#FFFCF3}'
-   +'.st1201-c ul{margin:4px 0 4px 18px;padding:0}.st1201-c p{margin:4px 0 0}.st1201-c .warn{color:#B4531E;font-weight:700}'
+   +'.st1201-c ul{margin:4px 0 4px 18px;padding:0}.st1201-c p{margin:4px 0 0}.st1201-c .warn{color:#B4531E;font-weight:700}.st1201-c ul.miss li{color:#8A4A2A}.st1201-v{font-style:normal;font-size:10px;font-weight:700;margin-left:5px;padding:0 6px;border-radius:999px;background:#EEE9DD;color:#7A7468}'
    +'.st1201-pax{margin:18px auto 0;max-width:1040px;width:calc(100% - 32px);box-sizing:border-box;border:1px solid #E7D6A8;border-left:4px solid #C9A661;border-radius:16px;background:#FFFCF3;padding:14px 18px;box-shadow:0 6px 18px rgba(160,130,50,.08)}'
    +'.st1201-pax p{margin:8px 0 0;font-size:13px;color:#33443C;line-height:1.7}.st1201-pax p b{color:#0B3D2E;font-family:ui-monospace,Menlo,monospace}.st1201-pax p span{font:600 12.5px ui-monospace,Menlo,monospace;color:#5E5232}'
    +'.st1201-pax small{display:block;margin-top:8px;font-size:11.5px;color:#7A7468}.st1201-chip{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.12em;padding:3px 10px;border-radius:999px;background:#FBF1D6;color:#7A5B12;border:1px solid #E7D6A8}';
