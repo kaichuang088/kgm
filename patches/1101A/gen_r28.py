@@ -1121,6 +1121,13 @@ RW('st1201 card 1 R1201A',"      return Object.assign({},s,{dep:t.dep,arr:t.arr,
    "      return Object.assign({},s,{dep:t.dep,arr:t.arr,dd:+t.dd||0,via:t.via||'',stopR1201A:t.stopR1201A||'',f:Object.assign({},f,{dep:t.dep,arr:t.arr,dd:+t.dd||0,dur:dur,durStr:ds,via:t.via||''})})}")
 RW('st1201 card 2 R1201A','+\'<span class="k217-nonstop">\'+((s.via||f.via)?((Z()?\'經 \':\'VIA \')+E(s.via||f.via)):(Z()?\'直飛\':\'NON-STOP\'))+\'</span>\'',
    '+\'<span class="k217-nonstop">\'+((s.via||f.via)?((Z()?\'經 \':\'VIA \')+E(s.via||f.via)):s.stopR1201A?((Z()?\'經停 \':\'STOP \')+E(s.stopR1201A)):(Z()?\'直飛\':\'NON-STOP\'))+\'</span>\'')
+# 1201A（使用者：「bigdeal 也沒有同步到後台」）：資料其實同步了，但後台 BigDeal 一千多組模擬資料依日期分頁、預設收起，會員真的出價的那組很難找 → 有會員出價的組排最前、標「會員出價」
+RW('bd real first 0 R1201A',"push({kind:'bigdeal',id:b.id||b.pnr,",
+   "push({kind:'bigdeal',realR1201A:!b.demoR922,id:b.id||b.pnr,")
+RW('bd real first 1 R1201A','var ks=Object.keys(g).sort(function(a,b){',
+   'var ks=Object.keys(g).sort(function(a,b){var ra=g[a].some(function(r){return r&&r.realR1201A}),rb=g[b].some(function(r){return r&&r.realR1201A});if(ra!==rb)return ra?-1:1;   /* 1201A：有會員真的出價的組排最前面 */')
+RW('bd real first 2 R1201A',"return '<tr><td>'+e920(kindName[r.kind]||r.kind)+'</td>'",
+   'return \'<tr\'+(r.realR1201A?\' class="k1201-real"\':\'\')+\'><td>\'+e920(kindName[r.kind]||r.kind)+(r.realR1201A?\'<i class="k1201-rb">\'+(z920a()?\'會員出價\':\'Member\')+\'</i>\':\'\')+\'</td>\'')
 # ══ 新長程式嵌入 ══
 _ch27=open('../1026C/js/ch27.js',encoding='utf-8').read()
 RW('r28 embed',_ch27,_ch27+''.join(JS(n) for n in EMB28))
