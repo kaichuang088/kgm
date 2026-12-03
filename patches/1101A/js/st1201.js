@@ -15,28 +15,101 @@
     var f=[].concat(typeof FLIGHTS!=='undefined'?FLIGHTS:[],S.customFlights||[]).filter(function(x){return x&&x.code===code&&!x.via&&!x.partner&&(!fr||(x.fr===fr&&x.to===to))})[0];
     return f?{code:code,date:date,f:f}:null}
   function ddSel(id,v){var o='';[0,1,2].forEach(function(k){o+='<option value="'+k+'"'+((+v||0)===k?' selected':'')+'>'+(k?'+'+k:(z()?'當天':'same day'))+'</option>'});return '<select id="'+id+'" class="inp">'+o+'</select>'}
+  /* 1201A 第三輪（使用者：「這也太醜了吧 後台操作困難 到底要改哪一個還是怎麼改 請更清楚」「最後抵達時間也沒有自動更改」「我也要可以更改起飛時間」）
+     編輯面板依狀態只顯示要填的：Diverted → 轉降地＋續航；其他（Cancelled 以外）→ 一塊「時刻」：①起飛 ②中停（選填）③最後抵達，最下面一行即時預覽。
+     原本的 New Dep／Dep Day Offset／New Arr／Arr Day Offset 欄位（同一個 id，存檔照舊讀它們）搬進這一塊，不另做一套欄位。
+     只填中停機場 → 抵達中停站、離開中停站、最後抵達都自動估算（飛行時間 kgmBlockTargetR1026B、地面 60／75／90 分）；自己改過的欄位不再被蓋掉。 */
   window.kgmStopFieldsR1201A=function(k){try{var P=parts(k);if(!P)return '';var Z=z(),s=((S.flightOverrides||{})[k]||{}).stopR1201A||{};
-      return '<div class="st1201" style="grid-column:1/-1"><div class="st1201-h"><b>'+(Z?'中停其他航點（選填）':'Add an en-route stop (optional)')+'</b>'
-        +'<small>'+(Z?'時刻異動時若改成經停，填中停機場與在中停站的抵達／起飛（當地時間）。出發、最終抵達用上面的 New Dep／New Arr（沒填就用班表）。航班動態那一天會拆成 '
-          +E(P.f.fr)+'→中停站、中停站→'+E(P.f.to)+' 兩段。清空機場代碼即取消中停。'
-          :'Leave the airport blank for nonstop. Departure / final arrival use New Dep / New Arr above.')+'</small></div>'
-        +'<div class="st1201-g">'
-        +'<div><label>'+(Z?'中停機場':'Stop airport')+'</label><input id="adStopAp" class="inp" maxlength="3" placeholder="'+(Z?'如 KIX':'e.g. KIX')+'" value="'+E(s.ap||'')+'" style="text-transform:uppercase"></div>'
-        +'<div><label>'+(Z?'抵達中停站（當地）':'Arrive stop (local)')+'</label><input id="adStopArr" class="inp" placeholder="HH:MM" value="'+E(s.arr||'')+'"></div>'
-        +'<div><label>'+(Z?'抵達日':'Arr day')+'</label>'+ddSel('adStopArrDD',s.arrDD)+'</div>'
-        +'<div><label>'+(Z?'中停站起飛（當地）':'Depart stop (local)')+'</label><input id="adStopDep" class="inp" placeholder="HH:MM" value="'+E(s.dep||'')+'"></div>'
-        +'<div><label>'+(Z?'起飛日':'Dep day')+'</label>'+ddSel('adStopDepDD',s.depDD)+'</div>'
-        +'</div>'+(s.ap?crewHtml(s):'')+'</div>'}catch(_){return ''}};
+      var slot=function(id){return '<span class="st1201-slot" data-slot="'+id+'"></span>'};
+      return '<div class="st1201" style="grid-column:1/-1"><div class="st1201-h"><b>'+(Z?'時刻（起飛・中停・抵達）':'Times (departure · stop · arrival)')+'</b>'
+        +'<small>'+(Z?'改時間只要填這一塊（當地時間）。要加中停就選中停機場，抵達中停站、離開中停站、最後抵達會自動估算，也可以自己改；不加中停就讓中停機場空白。':'Local times. Pick a stop airport to add a stop; the rest is estimated and can be overridden.')+'</small></div>'
+        +'<div class="st1201-row"><span class="st1201-n">1</span><div class="st1201-f"><label>'+(Z?'起飛 ':'Departs ')+E(P.f.fr)+'</label>'+slot('adNewDep')+'</div><div class="st1201-f s"><label>'+(Z?'起飛日':'Day')+'</label>'+slot('adDepDD')+'</div></div>'
+        +'<div class="st1201-row"><span class="st1201-n">2</span><div class="st1201-f"><label>'+(Z?'中停機場（選填）':'Stop (optional)')+' <button type="button" class="st1201-x" onclick="kgmStopClearR1201A()">'+(Z?'✕ 不中停':'✕ No stop')+'</button></label><select id="adStopAp" class="inp"><option value="">'+(Z?'不中停':'No stop')+'</option>'+apOpts(s.ap,P)+'</select></div>'
+        +'<div class="st1201-f"><label>'+(Z?'抵達中停站':'Arrive stop')+'</label><input id="adStopArr" class="inp" placeholder="'+(Z?'自動':'auto')+'" value="'+E(s.arr||'')+'"></div><div class="st1201-f s"><label>'+(Z?'抵達日':'Day')+'</label>'+ddSel('adStopArrDD',s.arrDD)+'</div>'
+        +'<div class="st1201-f"><label>'+(Z?'離開中停站':'Depart stop')+'</label><input id="adStopDep" class="inp" placeholder="'+(Z?'自動':'auto')+'" value="'+E(s.dep||'')+'"></div><div class="st1201-f s"><label>'+(Z?'起飛日':'Day')+'</label>'+ddSel('adStopDepDD',s.depDD)+'</div></div>'
+        +'<div class="st1201-row"><span class="st1201-n">3</span><div class="st1201-f"><label>'+(Z?'最後抵達 ':'Arrives ')+E(P.f.to)+'</label>'+slot('adNewArr')+'</div><div class="st1201-f s"><label>'+(Z?'抵達日':'Day')+'</label>'+slot('adArrDD')+'</div></div>'
+        +'<div class="st1201-pv"></div>'+(s.ap?crewHtml(s):'')+'</div>'}catch(_){return ''}};
+  /* 中停機場：下拉（第一個選項「不中停」＝取消中停；ap25 會把它變成可搜尋的航點選擇器，選擇器最上面也有「不中停」） */
+  function apOpts(cur,P){var A={};try{[].concat(typeof FLIGHTS!=='undefined'?FLIGHTS:[],S.customFlights||[]).forEach(function(f){if(f&&!f.partner){A[f.fr]=1;A[f.to]=1}})}catch(_){}
+    try{var L=window.kgmApLibR1025B&&window.kgmApLibR1025B.regions();if(L)Object.keys(L).forEach(function(r){(L[r]||[]).forEach(function(a){A[a]=1})})}catch(_){}
+    if(cur)A[cur]=1;delete A[P.f.fr];delete A[P.f.to];
+    return Object.keys(A).filter(function(a){return /^[A-Z]{3}$/.test(a)}).sort().map(function(a){return '<option value="'+a+'"'+(a===cur?' selected':'')+'>'+a+' '+E(city(a))+'</option>'}).join('')}
+  window.kgmStopClearR1201A=function(){var e=document.getElementById('adStopAp');if(!e)return;e.value='';try{e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}catch(_){}
+    try{if(window.kgmApScanR1025B)window.kgmApScanR1025B()}catch(_){}if(e.__k25ap)e.__k25ap.innerHTML='<span class="k25ap-ph">'+(z()?'不中停':'No stop')+'</span>';
+    setTimeout(syncPanel,0)};
+  /* 取消航班「移動到現有航班」：首選／次選／三選下面可以直接輸入班號（存檔時確認這一天這條航線有這一班，再填進下拉） */
+  function normCode(t){t=String(t||'').toUpperCase().replace(/\s+/g,'');if(/^\d{1,4}$/.test(t))t='KX'+t;return t}
+  function cancelTyped(){for(var i=1;i<=3;i++){var sel=document.getElementById('cancelMovePref'+i+'R');if(!sel||document.getElementById('cancelMoveTyped'+i+'R'))continue;
+      var inp=document.createElement('input');inp.id='cancelMoveTyped'+i+'R';inp.className='inp st1201-mv';inp.placeholder=z()?'或直接輸入班號（例如 KX123）':'or type a flight no.';sel.parentNode.insertBefore(inp,sel.nextSibling)}}
+  function cancelTypedApply(P){var st=(document.getElementById('adStatus')||{}).value,mode=(document.getElementById('cancelResolution0815')||{}).value;if(st!=='Cancelled'||mode!=='move_existing')return true;
+    var date=(document.getElementById('cancelMoveDateR')||{}).value||P.date;
+    for(var i=1;i<=3;i++){var t=document.getElementById('cancelMoveTyped'+i+'R'),sel=document.getElementById('cancelMovePref'+i+'R');if(!t||!sel||!String(t.value||'').trim())continue;var code=normCode(t.value),L=[];
+      try{L=sortedFlights(P.f.fr,P.f.to,date)||[]}catch(_){}var f=L.filter(function(x){return x&&x.code===code&&x.fr===P.f.fr&&x.to===P.f.to})[0];
+      if(!f){alert(z()?(code+' 在 '+date+' 沒有飛 '+P.f.fr+'→'+P.f.to+'，請換一個班號或日期。'):(code+' does not operate '+P.f.fr+'→'+P.f.to+' on '+date+'.'));return false}
+      if(![].some.call(sel.options,function(o){return o.value===code})){var o=document.createElement('option');o.value=code;o.textContent=code+' · '+(f.dep||'')+'–'+(f.arr||'');sel.appendChild(o)}sel.value=code}
+    return true}
+  var MAN={};   /* 這一班哪些欄位是自己改的（重畫後也記得） */
+  function man(id){var m=MAN[S.adEditKey];return !!(m&&m[id])}
+  function season(d){var q=String(d).split('-'),y=+q[0],m=+q[1],dd=+q[2];if(m>=11||m<=2)return true;if(m>=4&&m<=9)return false;
+    var ls=function(mo){var t=new Date(Date.UTC(y,mo,0));return t.getUTCDate()-t.getUTCDay()};return m===3?dd<ls(3):dd>=ls(10)}
+  function blk(fr,to,type,d,dep){try{var b=window.kgmBlockTargetR1026B?window.kgmBlockTargetR1026B(fr,to,type,season(d),dep,d):0;return b>0?b:0}catch(_){return 0}}
+  function turnOf(t){t=String(t||'');return /388/.test(t)?90:/^A2|^A32|^B73|^B38/.test(t)?60:75}
+  function loc(abs,ap,d0){var base=Math.round(Date.UTC(+d0.slice(0,4),+d0.slice(5,7)-1,+d0.slice(8,10))/60000),off=base-absM(d0,'00:00',ap),l=abs+off,dd=Math.floor((l-base)/1440),m=((l%1440)+1440)%1440;
+    return {hm:('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2),dd:dd}}
+  function typeOf(P){try{return (typeof acftOfFlight==='function'&&acftOfFlight(P.code,P.date,P.f.fr,P.f.to))||P.f.acft||''}catch(_){return P.f.acft||''}}
+  /* 從表單算出整段時刻（自動欄位填估算值） */
+  function calc(P){var g=function(id){return document.getElementById(id)},v=function(id){return String((g(id)||{}).value||'').trim()},sea=seaF(P.f,P.date),ty=typeOf(P);
+    var dep=pad(v('adNewDep'))||sea.dep,dDD=+(v('adDepDD')||0),ap=v('adStopAp').toUpperCase(),t0=absM(addD(P.date,dDD),dep,P.f.fr),o={dep:dep,dDD:dDD,ap:ap,t0:t0};
+    if(ap&&/^[A-Z]{3}$/.test(ap)&&ap!==P.f.fr&&ap!==P.f.to){
+      var tA,tD,b1,b2;
+      if(man('adStopArr')&&pad(v('adStopArr')))tA=absM(addD(P.date,+v('adStopArrDD')||0),pad(v('adStopArr')),ap);else{b1=blk(P.f.fr,ap,ty,P.date,dep);if(b1)tA=t0+b1}
+      if(man('adStopDep')&&pad(v('adStopDep')))tD=absM(addD(P.date,+v('adStopDepDD')||0),pad(v('adStopDep')),ap);else if(tA!=null)tD=tA+turnOf(ty);
+      if(tA!=null){var la=loc(tA,ap,P.date);o.sArr=la.hm;o.sArrDD=la.dd}
+      if(tD!=null){var ld=loc(tD,ap,P.date);o.sDep=ld.hm;o.sDepDD=ld.dd;o.tA=tA;o.tD=tD}
+      if(man('adNewArr')&&pad(v('adNewArr')))o.tF=absM(addD(P.date,dDD+(+v('adArrDD')||0)),pad(v('adNewArr')),P.f.to);else if(tD!=null){b2=blk(ap,P.f.to,ty,P.date,o.sDep);if(b2)o.tF=tD+b2}
+      if(o.tF!=null){var lf=loc(o.tF,P.f.to,addD(P.date,dDD));o.fArr=lf.hm;o.fArrDD=lf.dd}}
+    else if(!ap){if(pad(v('adNewArr')))o.tF=absM(addD(P.date,dDD+(+v('adArrDD')||0)),pad(v('adNewArr')),P.f.to)}
+    return o}
+  function setV(id,val){var e=document.getElementById(id);if(!e||man(id)||val==null)return;val=String(val);if(e.tagName==='SELECT'){if(![].some.call(e.options,function(x){return x.value===val}))return}if(e.value!==val)e.value=val}
+  function syncPanel(src){try{try{cancelTyped()}catch(_){}var box=document.querySelector('.k28-edit'),blk0=box&&box.querySelector('.st1201');if(!box||!blk0)return;var k=S.adEditKey,P=parts(k);if(!P)return;var Z=z();
+      /* 原本的四個欄位搬進來（同一個元素、同一個 id） */
+      [].forEach.call(blk0.querySelectorAll('.st1201-slot'),function(sl){var id=sl.getAttribute('data-slot'),el=document.getElementById(id);if(el&&el.parentNode!==sl){var wrap=el.closest('.k28-edit > div > div')||el.parentNode;sl.appendChild(el);if(wrap&&wrap!==sl&&!wrap.contains(sl)&&!wrap.querySelector('input,select,textarea'))wrap.style.display='none'}});
+      try{var nd=document.getElementById('adNewDep'),sd0=seaF(P.f,P.date);if(nd)nd.placeholder=(Z?'班表 ':'Sched ')+sd0.dep+(Z?'（不改就空白）':'');var na0=document.getElementById('adNewArr');if(na0&&!document.getElementById('adStopAp').value)na0.placeholder=(Z?'班表 ':'Sched ')+sd0.arr}catch(_){}
+      /* 依狀態顯示 */
+      var st=(document.getElementById('adStatus')||{}).value||'',dv=st==='Diverted';
+      var dvT=document.getElementById('adDivertTo'),dvW=dvT&&(dvT.closest('.k28-edit > div > div')||dvT.parentNode);if(dvW)dvW.style.display=dv?'':'none';
+      [].forEach.call(box.querySelectorAll('.k28-dvc'),function(x){x.style.display=dv?'':'none'});
+      blk0.style.display=(dv||st==='Cancelled')?'none':'';
+      /* 自動估算＋預覽 */
+      var o=calc(P);if(o.ap){setV('adStopArr',o.sArr);setV('adStopArrDD',o.sArrDD);setV('adStopDep',o.sDep);setV('adStopDepDD',o.sDepDD);if(o.fArr){setV('adNewArr',o.fArr);setV('adArrDD',o.fArrDD)}}
+      var pv=blk0.querySelector('.st1201-pv'),t='';
+      if(o.ap&&o.fArr)t=(Z?'預覽：':'Preview: ')+'<b>'+E(P.f.fr)+' '+E(o.dep)+sup(o.dDD)+'</b> → <b>'+E(o.ap)+' '+E(o.sArr)+sup(o.sArrDD)+'</b>（'+(Z?'停 ':'ground ')+hm(o.tD-o.tA)+'）<b>'+E(o.sDep)+sup(o.sDepDD)+'</b> → <b>'+E(P.f.to)+' '+E(o.fArr)+sup(o.dDD+o.fArrDD)+'</b>　'+(Z?'總時間 ':'total ')+hm(o.tF-o.t0)
+      else if(o.ap)t=Z?'中停機場代碼要是三碼、而且不能是起點或終點。':'Enter a valid stop airport.';
+      else t=(Z?'直飛：':'Nonstop: ')+'<b>'+E(P.f.fr)+' '+E(o.dep)+sup(o.dDD)+'</b> → <b>'+E(P.f.to)+' '+E(pad((document.getElementById('adNewArr')||{}).value)||seaF(P.f,P.date).arr)+'</b>'+(Z?'（抵達沒填就照班表）':'');
+      if(pv&&pv.innerHTML!==t)pv.innerHTML=t}catch(e){try{console.warn('st1201 panel',e&&e.message)}catch(_){}}}
+  window.kgmStopPanelSyncR1201A=syncPanel;
+  document.addEventListener('input',function(ev){var t=ev.target;if(!t||!t.id||!(t.closest&&t.closest('.k28-edit')))return;
+    if(/^(adStopArr|adStopDep|adNewArr)$/.test(t.id)&&ev.isTrusted!==false){(MAN[S.adEditKey]=MAN[S.adEditKey]||{})[t.id]=!!String(t.value||'').trim()}
+    setTimeout(syncPanel,0)},true);
+  document.addEventListener('change',function(ev){var t=ev.target;if(!t||!t.id||!(t.closest&&t.closest('.k28-edit')))return;
+    if(/^(adStopArrDD|adStopDepDD|adArrDD)$/.test(t.id)){var m=MAN[S.adEditKey]=MAN[S.adEditKey]||{};m[t.id.replace('DD','')]=true}
+    if(t.id==='adStopAp'){var m2=MAN[S.adEditKey]||{};delete m2.adStopArr;delete m2.adStopDep;
+      if(!t.value){['adStopArr','adStopDep'].forEach(function(id){var x=document.getElementById(id);if(x)x.value=''});if(!m2.adNewArr){var na=document.getElementById('adNewArr');if(na){na.value='';delete na.dataset.man30}try{window.kgmEstFillR1102A&&window.kgmEstFillR1102A()}catch(_){}}}   /* 不中停 → 抵達改回直飛估算 */
+      else delete m2.adNewArr}
+    setTimeout(syncPanel,0)},true);
+  (function(){var r0=window.render;if(typeof r0!=='function'||r0.__st1201p)return;var w=function(){var x=r0.apply(this,arguments);try{syncPanel()}catch(_){}return x};try{Object.keys(r0).forEach(function(k){if(!(k in w))w[k]=r0[k]})}catch(_){}w.__st1201p=1;window.render=w;try{render=w}catch(_){}})();
+  setInterval(function(){if(document.querySelector('.k28-edit .st1201')||document.getElementById('cancelMovePref1R'))syncPanel()},1500);
   function readForm(P){var ap=String((document.getElementById('adStopAp')||{}).value||'').toUpperCase().trim();if(!ap)return {clear:true};
     var a=pad((document.getElementById('adStopArr')||{}).value),d=pad((document.getElementById('adStopDep')||{}).value);
     var aDD=+((document.getElementById('adStopArrDD')||{}).value||0),dDD=+((document.getElementById('adStopDepDD')||{}).value||0);
     if(!/^[A-Z]{3}$/.test(ap)||ap===P.f.fr||ap===P.f.to)return {err:z()?'中停機場要填三碼代碼，而且不能是起點或終點':'Stop airport must be a 3-letter code other than origin/destination'};
-    if(!a||!d)return {err:z()?'中停站的抵達、起飛時間都要填（HH:MM）':'Fill both arrival and departure at the stop (HH:MM)'};
+    if(!a||!d)return {err:z()?'估算不出中停站的時刻，請自己填抵達中停站、離開中停站（HH:MM）':'Fill arrival and departure at the stop (HH:MM)'};
     var am=aDD*1440+(+a.slice(0,2))*60+(+a.slice(3)),dm=dDD*1440+(+d.slice(0,2))*60+(+d.slice(3));
     if(dm<=am)return {err:z()?'中停站起飛要晚於抵達（同一個當地時間）':'Departure from the stop must be after arrival'};
     return {s:{ap:ap,arr:a,arrDD:aDD,dep:d,depDD:dDD,at:new Date().toISOString(),by:((S.adminUser||{}).empId||'')}}}
   function wrapSave(){var s0=window.doAdminSave;if(typeof s0!=='function'||s0.__st1201)return;
-    var w=function(){var k=S.adEditKey||'',P=parts(k),r0=P&&document.getElementById('adStopAp')?readForm(P):null;
+    var w=function(){try{syncPanel()}catch(_){}var k=S.adEditKey||'',P=parts(k);if(P&&!cancelTypedApply(P))return;var r0=P&&document.getElementById('adStopAp')?readForm(P):null;
+      try{var stE=document.getElementById('adStatus');if(r0&&r0.s&&stE&&/^(Scheduled|On Time|)$/.test(stE.value))stE.value='Time Change'}catch(_){}   /* 加了中停就是時刻異動 */
       if(r0&&r0.err){alert(r0.err);return}
       var prev=null;try{prev=JSON.parse(JSON.stringify(((S.flightOverrides||{})[k]||{}).stopR1201A||null))}catch(_){}
       var r=s0.apply(this,arguments);
@@ -89,6 +162,7 @@
   /* 一班某天的中停全貌（null＝沒有中停／取消／轉降）；t0／tA／tD／tF＝絕對分鐘（起飛、抵中停、離中停、最後落地） */
   function info(f,d){var ov=(S.flightOverrides||{})[ovKey(f,d)]||{},s=ov.stopR1201A;if(!s||!s.ap||/^(Cancelled|Diverted)$/.test(ov.status||''))return null;var g=seaF(f,d);
     var dDD=(ov.depDD!=null&&ov.depDD!=='')?+ov.depDD:0,dep=ov.dep||g.dep,arr=ov.arr||g.arr,aDD=(ov.arrDD!=null&&ov.arrDD!=='')?(+ov.arrDD+dDD):(+g.dd||0);
+    if(!ov.arr){try{var ty=(typeof acftOfFlight==='function'&&acftOfFlight(f.code,d,g.fr,g.to))||g.acft||'',b2=blk(s.ap,g.to,ty,d,s.dep);if(b2){var lf=loc(absM(addD(d,s.depDD),s.dep,s.ap)+b2,g.to,d);arr=lf.hm;aDD=lf.dd}}catch(_){}}   /* 1201A 第三輪：沒填最後抵達 → 離開中停站＋飛行時間 */
     return {ov:ov,s:s,f:g,d:d,dDD:dDD,dep:dep,arr:arr,aDD:aDD,d1:addD(d,dDD),dA:addD(d,s.arrDD),d2:addD(d,s.depDD),dF:addD(d,aDD),
       t0:absM(addD(d,dDD),dep,g.fr),tA:absM(addD(d,s.arrDD),s.arr,s.ap),tD:absM(addD(d,s.depDD),s.dep,s.ap),tF:absM(addD(d,aDD),arr,g.to)}}
   window.kgmStopInfoR1201A=function(f,d){try{return (f&&!f.via&&!f.partner)?info(f,d):null}catch(_){return null}};
@@ -226,7 +300,10 @@
   try{var cs=document.createElement('style');cs.id='st1201-css';cs.textContent=
     '.st1201{background:#F4F9F6;border:1px dashed rgba(11,61,46,.35);border-radius:12px;padding:10px 12px;margin:2px 0}'
    +'.st1201-h b{display:block;font-size:12.5px;color:#0B3D2E}.st1201-h small{display:block;font-size:11px;color:#55605B;line-height:1.6;margin:2px 0 8px}'
-   +'.st1201-g{display:grid;grid-template-columns:1fr 1.2fr .8fr 1.2fr .8fr;gap:8px}@media(max-width:760px){.st1201-g{grid-template-columns:1fr 1fr}}'
+   +'.st1201{padding:14px 16px!important}.st1201-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding:10px 0;border-top:1px dashed rgba(11,61,46,.18)}.st1201-n{flex:0 0 26px;height:26px;border-radius:50%;background:#0B3D2E;color:#fff;font:800 12px system-ui;display:inline-flex;align-items:center;justify-content:center;margin-bottom:6px}'
+   +'.st1201-f{flex:1 1 150px;min-width:120px}.st1201-f.s{flex:0 0 110px;min-width:96px}.st1201-f label{display:block;font:700 10.5px system-ui,sans-serif!important;letter-spacing:.08em;color:#55605B!important;margin-bottom:5px!important}.st1201-slot{display:block}.st1201-slot small{display:none}'
+   +'.st1201-x{margin-left:8px;border:1px solid #D9B8B0;background:#fff;color:#A3412F;border-radius:999px;padding:1px 9px;font:700 10.5px system-ui;cursor:pointer;letter-spacing:0}.st1201-x:hover{background:#A3412F;color:#fff}.st1201-mv{margin-top:6px}'
+   +'.st1201-pv{margin-top:6px;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #CFE3D8;font-size:12.5px;color:#33443C;line-height:1.6}.st1201-pv b{font-family:ui-monospace,Menlo,monospace;color:#0B3D2E}'
    +'.fs20-stop .st1201-o{color:#8A6D1F}'
    +'.st1201-c{margin-top:8px;font-size:12px;color:#33443C;background:#fff;border:1px solid #E4E9E6;border-radius:10px;padding:8px 12px;line-height:1.65}.st1201-c.ok{border-color:#CFE3D8}.st1201-c.chg{border-color:#E7D6A8;background:#FFFCF3}'
    +'.st1201-c ul{margin:4px 0 4px 18px;padding:0}.st1201-c p{margin:4px 0 0}.st1201-c .warn{color:#B4531E;font-weight:700}'

@@ -140,8 +140,25 @@
       L.forEach(function(g){if(!g||!g.id||SEEN39[g.id])return;SEEN39[g.id]=1;if(!g.pnr||Date.now()-Date.parse(g.createdAt||0)>30000)return;var p=g.pnr,hit=function(x){return x&&(x===p||x.pnr===p)};
         if(hit(S.mgResult))S.mgResult=null;if(hit(S.pnrBooking0812A))S.pnrBooking0812A=null;if(hit(S.mtOpen))S.mtOpen=null;if(hit(S.mtOnly))S.mtOnly=null;if(hit(S.mtPick))S.mtPick=null;if(S.grpHideR1108A&&S.grpHideR1108A.pnr===p)S.grpHideR1108A=null})}catch(_){}},500);
   function Tday(){try{return todayISO()}catch(_){return new Date().toISOString().slice(0,10)}}
+  /* 1201A（使用者：「團體票改成要先輸入旅客名單（完成）才可付尾款」）：名單齊全（每位都有姓＋名、不是 TBA）才可以付尾款——
+     「付尾款」按鈕（v23／v25）、Email 付款連結（kgmOpenPayR45 開到尾款請款單）、到期自動扣款三條路都擋；按鈕變灰並寫「名單 x／y」。 */
+  function namesOk1201(g){var n=(+g.pax)||((+g.adults||0)+(+g.children||0)),d=(g.names||[]).filter(function(p){var l=p&&(p.last||p.lastName),f=p&&(p.first||p.firstName);return l&&f&&!/^TBA$/i.test(String(l))}).length;return {ok:n>0&&d>=n,done:d,n:n}}
+  window.kgmGrpNamesOkR1201A=function(g){return namesOk1201(g||{})};
+  function grpOf(id){return (S.groupsR1023A||[]).filter(function(x){return x&&x.id===id})[0]||null}
+  function block1201(g){var nk=namesOk1201(g);if(nk.ok)return false;alert(z()?('請先完成旅客名單，才能付尾款。\n目前已填 '+nk.done+'／'+nk.n+' 位（每位要有英文姓、名）。名單在「我的團體訂位」的名單步驟填寫。'):('Please complete the passenger name list before paying the balance ('+nk.done+'/'+nk.n+').'));return true}
+  function wrapPay1201(){
+    var A=window.kgmGrpPayBalR1025B;if(typeof A==='function'&&!A.__n1201){var wa=function(id){var g=grpOf(id);if(g&&block1201(g))return;return A.apply(this,arguments)};wa.__n1201=1;window.kgmGrpPayBalR1025B=wa}
+    var B=window.kgmGrpPayR1023A;if(typeof B==='function'&&!B.__n1201){var wb=function(id,kind){if(kind==='balance'){var g=grpOf(id);if(g&&block1201(g))return}return B.apply(this,arguments)};wb.__n1201=1;window.kgmGrpPayR1023A=wb}
+    var C=window.kgmOpenPayR45;if(typeof C==='function'&&!C.__n1201){var wc=function(tk){var g=(S.groupsR1023A||[]).filter(function(x){return x&&x.balance&&x.balance.token===tk&&!x.balance.paid})[0];if(g&&block1201(g))return;return C.apply(this,arguments)};try{Object.keys(C).forEach(function(k){if(!(k in wc))wc[k]=C[k]})}catch(_){}wc.__n1201=1;window.kgmOpenPayR45=wc}}
+  function paint1201(){try{[].forEach.call(document.querySelectorAll('#app button[onclick*="kgmGrpPayBalR1025B("],#app button[onclick*="\',\'balance\')"]'),function(bt){var m=/\('([^']+)'/.exec(bt.getAttribute('onclick')||'');var g=m&&grpOf(m[1]);if(!g)return;var nk=namesOk1201(g),nx=bt.nextElementSibling,has=nx&&nx.classList&&nx.classList.contains('k1201-nm');
+        if(nk.ok){bt.classList.remove('k1201-lock');if(has)nx.remove();return}
+        bt.classList.add('k1201-lock');var t=(z()?'先完成旅客名單（'+nk.done+'／'+nk.n+'）才能付尾款':'Complete the name list ('+nk.done+'/'+nk.n+') to pay the balance');if(has){if(nx.textContent!==t)nx.textContent=t}else{var sp=document.createElement('span');sp.className='k1201-nm';sp.textContent=t;bt.parentNode.insertBefore(sp,bt.nextSibling)}})}catch(_){}}
+  wrapPay1201();[0,2000,8000,20000].forEach(function(t){setTimeout(wrapPay1201,t)});setInterval(function(){wrapPay1201();if(document.querySelector('#app button[onclick*="kgmGrpPay"]'))paint1201()},1500);
+  try{var cs1201=document.createElement('style');cs1201.textContent='#app button.k1201-lock{background:#E7E3D8!important;color:#8A8578!important;border-color:#D8D2C4!important;box-shadow:none!important}.k1201-nm{display:block;margin-top:6px;font-size:11.5px;color:#A3412F;font-weight:700}';(document.head||document.documentElement).appendChild(cs1201)}catch(_){}
   function autoCharge(){var ch=0,td=Tday();(S.groupsR1023A||[]).forEach(function(g){try{if(!g||g.kind!=='v25'||!g.autoPayR1108A||g.autoPayR1108A.failed||/ticketed|cancelled/.test(g.status))return;
-        if(!g.balance||g.balance.paid||!g.due||td<g.due.balance)return;var c=window.kgmChargeByTokenR45&&g.balance.token?window.kgmChargeByTokenR45(g.balance.token):null;if(!c||c.status!=='unpaid')return;
+        if(!g.balance||g.balance.paid||!g.due||td<g.due.balance)return;
+        var nk=namesOk1201(g);if(!nk.ok){if(g.nameHoldR1201A!==td){g.nameHoldR1201A=td;(g.history=g.history||[]).push({at:new Date().toISOString(),act:'尾款未自動扣款：旅客名單未完成（'+nk.done+'／'+nk.n+'）',by:'system'});ch++}return}   /* 1201A：名單完成才扣尾款 */
+        var c=window.kgmChargeByTokenR45&&g.balance.token?window.kgmChargeByTokenR45(g.balance.token):null;if(!c||c.status!=='unpaid')return;
         c.status='paid';c.paidAt=new Date().toISOString();c.card='**** **** **** '+(g.autoPayR1108A.last4||'');c.autoR1108A=1;
         var b=(S.bookings||[]).filter(function(x){return x&&x.pnr===c.pnr})[0];if(b)b.balanceDue=Math.max(0,(+b.balanceDue||0)-c.total);
         g.autoPayR1108A.chargedAt=c.paidAt;(g.history=g.history||[]).push({at:c.paidAt,act:'尾款到期自動扣款 •••• '+(g.autoPayR1108A.last4||''),by:'system'});ch++}catch(_){}});
