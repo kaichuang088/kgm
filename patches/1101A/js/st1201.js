@@ -215,7 +215,7 @@
       if(!((fr===f.fr&&to===s.ap&&D===P.date)||(fr===s.ap&&to===f.to&&D===addD(P.date,s.depDD))))return;
       var j=window.kgmStopSplitR1201A([{legs:[{f:seaF(f,P.date),d:P.date}],via:null}])[0];if(j&&j.legs.length===2)out.push(j)})}catch(_){}return out};
   /* ── ② 組員 ── */
-  var CV=2;   /* 1201A 第四輪：換人紀錄版本（舊紀錄挑了虛擬組員 → 一律重算） */
+  var CV=3;   /* 1201A 第四輪：換人紀錄版本（2＝只挑員工檔；3＝組員池每位都是固定的正式組員（cw1201）→ 一律重算） */
   function FM(t){try{return window.kgmTypeFamilyR121?window.kgmTypeFamilyR121(t):t}catch(_){return t}}
   function has(d){try{return !!(window.kgmCrewHasDayR121&&window.kgmCrewHasDayR121(d))}catch(_){return false}}
   var INNER=null;   /* 這一層包之前的班表函式（換人之前） */
@@ -236,8 +236,8 @@
     if(!cap||el<=cap){s.crew={v:CV,sig:sig,need:false,elapsed:el,cap:cap,n:cn,at:now};return s.crew}
     var pool=null;try{pool=kgmCrewPoolR121()}catch(_){}if(!pool)return null;
     var by={};(pool.pilots||[]).concat(pool.cabin||[]).forEach(function(x){if(x&&x.empId)by[x.empId]=x});
-    /* 1201A 第四輪（使用者：「你圖二的這些 is made up? cannot!!」）：組員池裡 95% 是排班引擎補的虛擬組員（virtualR121，員工檔沒有這個人，組員名單搜不到）
-       → 接手組員只挑員工檔裡在職、職類相同的真人（S.staff）；找不到就列為「找不到可派的真人」，不再拿虛擬組員頂。 */
+    /* 1201A 第四輪（使用者：「你圖二的這些 is made up? cannot!!」→「C不能mock」）：組員池每一位的機型族／職級／國籍都固定（cw1201）、組員名單查得到，
+       接手組員從組員池挑（同職級、機師同機型族、前後一天沒勤務）；找不到就列出來請人工安排。 */
     var RS=realMap();
     var B={};[addD(I.d2,-1),I.d2,addD(I.d2,1)].forEach(function(x){busyOn(x,B)});(pf.pilots||[]).concat(pf.cabin||[]).forEach(function(c){if(c)B[c.empId]=1});
     Object.keys(S.flightOverrides||{}).forEach(function(kk){var c=((S.flightOverrides[kk]||{}).stopR1201A||{}).crew;if(kk!==k&&c&&c.ins&&Math.abs(Date.parse(c.d2||'2000-01-01')-Date.parse(I.d2))<=2*864e5)c.ins.forEach(function(x){B[x.inId]=1})});   /* 別的中停換人已經用掉的 */
@@ -245,7 +245,7 @@
     var bkk=/BKK/.test(P.f.fr+P.f.to+s.ap),fam=FM(pf.type);
     function off(id){try{return !!(window.kgmCrewOffR928&&window.kgmCrewOffR928(id,I.d2))}catch(_){return false}}
     function pick(role,c){var rc=c.rankCode||c.rank,L0=role==='pilot'?(pool.pilots||[]):(pool.cabin||[]);
-      var ok=function(x){if(!x||!RS[x.empId]||RS[x.empId].role!==role||B[x.empId]||off(x.empId)||(x.base||'TPE')!=='TPE'||(!bkk&&x.nat22==='TH'))return false;return role==='pilot'?(x.role==='pilot'&&(x.fam||x.rating)===fam&&x.rank===rc):(x.role==='cabin'&&x.rank===rc)};
+      var ok=function(x){if(!x||(RS[x.empId]&&RS[x.empId].role!==role)||B[x.empId]||off(x.empId)||(x.base||'TPE')!=='TPE'||(!bkk&&x.nat22==='TH'))return false;return role==='pilot'?(x.role==='pilot'&&(x.fam||x.rating)===fam&&x.rank===rc):(x.role==='cabin'&&x.rank===rc)};
       var tiers=[sb.map(function(id){return by[id]}).filter(ok),L0.filter(function(x){return x.reserve&&ok(x)}),L0.filter(ok)];
       for(var t=0;t<tiers.length;t++){var L=tiers[t];if(L.length){L.sort(function(a,b){return H(I.d2+P.code+a.empId)-H(I.d2+P.code+b.empId)});B[L[0].empId]=1;return {x:L[0],from:['standby','reserve','pool'][t]}}}return null}
     var ins=[],miss=0,missL=[];
@@ -270,10 +270,10 @@
     if(!c)return '<div class="st1201-c">'+(Z?'組員：這天的組員班表還沒算好；算好後系統會自動判斷要不要在中停站換組員（背景每分鐘看一次）。':'Crew: decided automatically once this day\'s roster is built.')+'</div>';
     if(c.need===null)return '<div class="st1201-c">'+(Z?'組員：班表上這一班沒有派組員，不需換人。':'Crew: none rostered on this flight.')+'</div>';
     if(!c.need)return '<div class="st1201-c ok">'+(Z?('組員：原組員飛完全程（起飛到最後落地 '+hm(c.elapsed)+'，'+c.n+' 人制上限 '+hm(c.cap)+'）。'):('Crew: original crew continues ('+hm(c.elapsed)+' ≤ '+hm(c.cap)+').'))+'</div>';
-    var src={standby:Z?'待命':'standby',reserve:Z?'後備':'reserve',pool:Z?'前後一天沒勤務':'off duty'},vt=function(v){return v?'<i class="st1201-v">'+(Z?'系統虛擬組員':'virtual')+'</i>':''};
+    var src={standby:Z?'待命':'standby',reserve:Z?'後備':'reserve',pool:Z?'前後一天沒勤務':'off duty'},vt=function(v){return ''};
     return '<div class="st1201-c chg"><b>'+(Z?'中停站換組員':'Crew change at stop')+'</b>　'+(Z?('起飛到最後落地 '+hm(c.elapsed)+'，超過 '+c.n+' 人制上限 '+hm(c.cap)+' → '+E(c.ap)+'→'+E(c.to)+' 由接手組員執飛'):(hm(c.elapsed)+' > '+hm(c.cap)))
       +'<ul>'+(c.ins||[]).map(function(x){return '<li>'+E(x.posZH||x.pos||x.role)+'　'+E(x.outName)+vt(x.outVirt)+' → <b>'+E(x.inName)+'</b>（'+E(x.inId)+'・'+src[x.from]+'）</li>'}).join('')+'</ul>'
-      +(c.miss?'<p class="warn">'+(Z?('以下 '+c.miss+' 個位置找不到可派的真人組員（員工檔裡同職級、同機型、前後一天沒勤務的人都排滿了），原組員仍排在全程，請人工安排：'):(c.miss+' position(s): no real crew available; original crew still rostered — assign manually:'))+'</p><ul class="miss">'+(c.missL||[]).map(function(x){return '<li>'+E(x.posZH||x.role)+'　'+E(x.outName)+vt(x.virt)+'</li>'}).join('')+'</ul>':'')
+      +(c.miss?'<p class="warn">'+(Z?('以下 '+c.miss+' 個位置找不到可派的組員（同職級、同機型族、前後一天沒勤務的人都排滿了），原組員仍排在全程，請人工安排：'):(c.miss+' position(s) unfilled; original crew still rostered — assign manually:'))+'</p><ul class="miss">'+(c.missL||[]).map(function(x){return '<li>'+E(x.posZH||x.role)+'　'+E(x.outName)+vt(x.virt)+'</li>'}).join('')+'</ul>':'')
       +'<p>'+(c.dhIn?((Z?'接手組員 DH：':'Inbound DH: ')+E(c.dhIn.date.slice(5)+' '+c.dhIn.code+' '+c.dhIn.dep+' TPE→'+c.ap)):(Z?('TPE→'+E(c.ap)+' 沒有 KGM 直飛班，接手組員交通請另外安排。'):'No KGM flight to position crew.'))
       +'<br>'+(c.dhBack?((Z?'原組員回程 DH：':'Return DH: ')+E(c.dhBack.date.slice(5)+' '+c.dhBack.code+' '+c.dhBack.dep+' '+c.ap+'→TPE')):(Z?'原組員回程沒有 KGM 直飛班，請另外安排。':'No KGM return flight.'))+'</p></div>'}
   /* 班表最外層：那一班標中停；要換人 → 原組員那一段到中停站為止、接手組員多 DH＋第二段、原組員隔天 DH 回台北 */
@@ -326,7 +326,7 @@
    +'.st1201-pv{margin-top:6px;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #CFE3D8;font-size:12.5px;color:#33443C;line-height:1.6}.st1201-pv b{font-family:ui-monospace,Menlo,monospace;color:#0B3D2E}'
    +'.fs20-stop .st1201-o{color:#8A6D1F}'
    +'.st1201-c{margin-top:8px;font-size:12px;color:#33443C;background:#fff;border:1px solid #E4E9E6;border-radius:10px;padding:8px 12px;line-height:1.65}.st1201-c.ok{border-color:#CFE3D8}.st1201-c.chg{border-color:#E7D6A8;background:#FFFCF3}'
-   +'.st1201-c ul{margin:4px 0 4px 18px;padding:0}.st1201-c p{margin:4px 0 0}.st1201-c .warn{color:#B4531E;font-weight:700}.st1201-c ul.miss li{color:#8A4A2A}.st1201-v{font-style:normal;font-size:10px;font-weight:700;margin-left:5px;padding:0 6px;border-radius:999px;background:#EEE9DD;color:#7A7468}'
+   +'.st1201-c ul{margin:4px 0 4px 18px;padding:0}.st1201-c p{margin:4px 0 0}.st1201-c .warn{color:#B4531E;font-weight:700}.st1201-c ul.miss li{color:#8A4A2A}.k1201-more{margin:8px 12px 2px;font-size:11.5px;color:#7A7468}.st1201-v{font-style:normal;font-size:10px;font-weight:700;margin-left:5px;padding:0 6px;border-radius:999px;background:#EEE9DD;color:#7A7468}'
    +'.st1201-pax{margin:18px auto 0;max-width:1040px;width:calc(100% - 32px);box-sizing:border-box;border:1px solid #E7D6A8;border-left:4px solid #C9A661;border-radius:16px;background:#FFFCF3;padding:14px 18px;box-shadow:0 6px 18px rgba(160,130,50,.08)}'
    +'.st1201-pax p{margin:8px 0 0;font-size:13px;color:#33443C;line-height:1.7}.st1201-pax p b{color:#0B3D2E;font-family:ui-monospace,Menlo,monospace}.st1201-pax p span{font:600 12.5px ui-monospace,Menlo,monospace;color:#5E5232}'
    +'.st1201-pax small{display:block;margin-top:8px;font-size:11.5px;color:#7A7468}.st1201-chip{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.12em;padding:3px 10px;border-radius:999px;background:#FBF1D6;color:#7A5B12;border:1px solid #E7D6A8}';
