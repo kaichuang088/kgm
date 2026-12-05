@@ -85,8 +85,13 @@
     var keep=function(e){var p=e.previousElementSibling;while(p&&(/^H[1-4]$/.test(p.tagName)||/g-exit-divider|r7-kicker|k81-h/.test(p.className||''))){e=p;p=e.previousElementSibling}return e};   /* 標題、緊急出口橫條跟下一個一起換頁 */
     [].slice.call(doc.body.querySelectorAll('h2,h3,h4,tr,.pax,li,p,img,table,.r7-map-row,.r7-cabin,.k81-cabin,.sign,.k39fd>*,body>div,body>section,.k120neg')).forEach(function(e){if(e.tagName==='TR'&&e.parentNode&&e.parentNode.tagName==='THEAD')return;var r=absRect(keep(e));if(r.h>0||e.tagName==='TR')cands.push(Math.round(r.y))});
     cands.sort(function(a,b){return a-b});forced.sort(function(a,b){return a-b});
+    /* 1201A（使用者：「pdf 這樣太醜了那個 blank」）：整塊都是 div 的卡片（例：行李總重量與配重建議）裡面沒有可換頁的點 → 整塊被推到下一頁、上一頁留一大片空白。
+       候選點離頁底超過三成時，也可以在不在表格、座位圖裡的小區塊（高度 < 頁高 25%）開頭換頁。 */
+    var fine=[];[].slice.call(doc.body.querySelectorAll('div')).forEach(function(e){if(e.closest('table,.r7-map,.r7-map-row,.r7-cabin,.k81-cabin'))return;var r=absRect(e);if(r.h>0&&r.h<PH*0.25)fine.push(Math.round(r.y))});fine.sort(function(a,b){return a-b});
     var out=[],y=0,g=0;while(y<H-2&&g++<400){var lim=y+PH,end=lim,f=forced.filter(function(v){return v>y+20&&v<=lim})[0];
-      if(f!=null)end=f;else if(lim<H){var c=-1;for(var i=0;i<cands.length;i++){var v=cands[i];if(v>y+PH*0.3&&v<=lim)c=v}if(c>0)end=c}else end=H;
+      if(f!=null)end=f;else if(lim<H){var c=-1;for(var i=0;i<cands.length;i++){var v=cands[i];if(v>y+PH*0.3&&v<=lim)c=v}
+        if(c<0||lim-c>PH*0.3){for(var j=0;j<fine.length;j++){var u=fine[j];if(u>Math.max(c,y+PH*0.3)&&u<=lim-4)c=u}}   /* 1201A */
+        if(c>0)end=c}else end=H;
       out.push({y:y,h:Math.min(end,H)-y});y=end}
     return out}
   function wm(ctx,w,h,k,lines){ctx.save();ctx.globalAlpha=0.075;ctx.fillStyle='#0B3D2E';ctx.font='700 '+Math.round(5.2*k)+'px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';ctx.translate(w/2,h/2);ctx.rotate(-Math.PI/6);

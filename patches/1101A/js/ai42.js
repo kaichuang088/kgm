@@ -26,13 +26,14 @@ window.kgmAiOnR1115A=function(){return !!key()||LOOP.okWorker>0};
 async function call(o,body){
   var k=o.key!=null?o.key:key(),url,headers;
   if(k){url='https://api.anthropic.com/v1/messages';headers={'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','anthropic-beta':'server-side-fallback-2026-07-01'}}
-  else{if(LOOP.noWorker||S.adminAiRemoteOffR929)return {err:z()?'Worker 還沒有 /ai/messages（舊版 Worker）':'Worker lacks /ai/messages',old:1};url=wbase()+'/ai/messages';headers={'content-type':'application/json'}}
+  else{if(LOOP.noWorker&&Date.now()-(LOOP.noAt||0)>600000)LOOP.noWorker=0;   /* 1201A：失敗 10 分鐘後自動再試（原本失敗一次整個開頁期間都不再試） */
+    if(LOOP.noWorker||S.adminAiRemoteOffR929)return {err:z()?'Worker 還沒有 /ai/messages（舊版 Worker）':'Worker lacks /ai/messages',old:1};url=wbase()+'/ai/messages';headers={'content-type':'application/json'}}
   var via=k?'direct':'worker',ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},o.timeout||150000);
   try{
     var res=await fetch(url,{method:'POST',headers:headers,signal:ctl.signal,body:JSON.stringify(body)});clearTimeout(tm);
     var j=null;try{j=await res.json()}catch(_){}
     if(!res.ok){var em=String((j&&j.error&&(j.error.message||j.error))||'').slice(0,160);
-      if(!k&&(res.status===404||res.status===405)){LOOP.noWorker=1;return {err:z()?'Worker 還沒有 /ai/messages（舊版 Worker）':'Worker lacks /ai/messages',old:1,via:via}}
+      if(!k&&(res.status===404||res.status===405)){LOOP.noWorker=1;LOOP.noWhy='old';LOOP.noAt=Date.now();return {err:z()?'Worker 還沒有 /ai/messages（舊版 Worker）':'Worker lacks /ai/messages',old:1,via:via}}
       return {via:via,status:res.status,err:/Workers AI/.test(em)?em   /* 1115B：免費 Workers AI 的錯誤（額度用完、沒有綁定）原文顯示 */
         :res.status===401?(z()?'API 金鑰無效（請到後台 AI「連線」重新貼上）':'Invalid API key')
         :res.status===429?(z()?'用量達到上限，請稍後再試':'Rate limited')
@@ -40,11 +41,11 @@ async function call(o,body){
         :/no key/i.test(em)?(z()?'Worker 沒有設定 ANTHROPIC_API_KEY':'Worker has no key')
         :/origin/i.test(em)?(z()?'Worker 的 ALLOWED_ORIGIN 跟目前網址不一樣':'ALLOWED_ORIGIN mismatch')
         :('HTTP '+res.status+(em?'：'+em:''))}}
-    if(!k)LOOP.okWorker++;
+    if(!k){LOOP.okWorker++;LOOP.noWorker=0;LOOP.noWhy=''}
     try{if(j&&j.model)LOOP.model=String(j.model)}catch(_){}   /* 1115B：@cf/… ＝ Worker 走免費 Workers AI */
     return {j:j,via:via};
   }catch(e){clearTimeout(tm);
-    if(!k){LOOP.noWorker=1;return {err:z()?'連不到 Worker /ai/messages':'Worker unreachable',old:1,via:via}}
+    if(!k){LOOP.noWorker=1;LOOP.noWhy='net';LOOP.noAt=Date.now();return {err:z()?'連不到 Worker /ai/messages':'Worker unreachable',old:1,via:via}}
     return {via:via,err:(e&&e.name==='AbortError')?(z()?'等太久沒有回應':'Timed out'):(z()?'連不到 api.anthropic.com：':'Network: ')+String(e&&e.message||e).slice(0,80)}}
 }
 /* o：{model,system,tools,messages,run(name,input)→Promise<{ok,msg,view}>,maxIter,effort,key}
@@ -286,7 +287,7 @@ window.kgmDisrPendApplyR1115A=function(id){var D=st(),ev=D.events.filter(functio
 window.kgmDisrDismissR1115A=function(id){var D=st();D.events.forEach(function(x){if(x.id===id&&x.status==='pending')x.status='dismissed'});try{save()}catch(_){}paint()};
 window.kgmDisrHtmlR1115A=function(){
   try{
-  var D=st(),on=window.kgmAiOnR1115A(),k=!!key(),conn=k?(z()?'直接連線（這台電腦的金鑰）':'Direct'):(LOOP.okWorker?(/^@cf\//.test(LOOP.model||'')?(z()?'Worker · 免費 Workers AI（'+LOOP.model.replace('@cf/','')+'）':'Worker · free Workers AI'):'Worker'):(LOOP.noWorker?(z()?'Worker 還沒更新 /ai/messages':'Worker not updated'):(z()?'未確認（沒有金鑰，會試 Worker）':'Unverified')));
+  var D=st(),on=window.kgmAiOnR1115A(),k=!!key(),conn=k?(z()?'直接連線（這台電腦的金鑰）':'Direct'):(LOOP.okWorker?(/^@cf\//.test(LOOP.model||'')?(z()?'Worker · 免費 Workers AI（'+LOOP.model.replace('@cf/','')+'）':'Worker · free Workers AI'):'Worker'):(LOOP.noWorker?(LOOP.noWhy==='net'?(z()?'連不到 Worker（網路不通或 Worker 網址不對；10 分鐘後自動再試）':'Worker unreachable'):(z()?'Worker 沒有 /ai/messages（要到 Cloudflare 把 Worker 更新成 Worker_ai_1116A.txt；Netlify 只放網站，不會更新 Worker）':'Worker lacks /ai/messages — update it on Cloudflare')):(z()?'未確認（沒有金鑰，會試 Worker）':'Unverified')));
   var ev=D.events.slice(0,12).map(function(x){
     var res=(x.results||[]),n12=res.filter(function(r){return r.act==='delay12'}).length,n24=res.filter(function(r){return r.act==='delay24'}).length,nc=res.filter(function(r){return r.act==='cancel'}).length;
     return '<div class="k115d-ev '+E(x.status||'')+'"><div class="k115d-evh"><b>'+E(x.title||evText(x))+'</b><span class="k115d-tag">'+E({applied:z()?'已處置':'Applied',pending:z()?'待確認':'Pending',done:z()?'已處置':'Done',dismissed:z()?'不處理':'Dismissed'}[x.status]||x.status||'')+'</span></div>'
@@ -301,7 +302,7 @@ window.kgmDisrHtmlR1115A=function(){
       +'<label><input type="checkbox" '+(D.auto?'checked':'')+' onchange="kgmDisrSetR1115A(\'auto\',this.checked)"> '+(z()?'自動監測':'Monitor')+'</label>'
       +'<label>'+(z()?'每':'Every')+' <select onchange="kgmDisrSetR1115A(\'every\',+this.value)">'+[60,180,360].map(function(m){return '<option value="'+m+'"'+(+D.every===m?' selected':'')+'>'+(m/60)+(z()?' 小時':' h')+'</option>'}).join('')+'</select></label>'
       +'<label><input type="checkbox" '+(D.autoApply?'checked':'')+' onchange="kgmDisrSetR1115A(\'autoApply\',this.checked)"> '+(z()?'高可信度自動執行':'Auto-apply high confidence')+'</label>'
-      +'<button class="k27pc-b ghost" onclick="kgmDisrScanR1115A(true)"'+(SCAN.busy?' disabled':'')+'>'+(SCAN.busy?(z()?'檢查中…':'Checking…'):(z()?'立即檢查':'Check now'))+'</button>'
+      +'<button class="k27pc-b ghost" onclick="try{KGM_AI_LOOP_R1115A.noWorker=0}catch(e){};kgmDisrScanR1115A(true)"'+(SCAN.busy?' disabled':'')+'>'+(SCAN.busy?(z()?'檢查中…':'Checking…'):(z()?'立即檢查':'Check now'))+'</button>'
       +'<span class="k115d-last">'+(D.lastScan?(z()?'上次 ':'Last ')+E(String(D.lastScan).slice(5,16).replace('T',' '))+' UTC':'')+(D.scanMsg?' · '+E(D.scanMsg):'')+'</span></div>'
     +'<div class="k27pc-form"><label class="w">'+(z()?'國家碼／機場（空白或逗號分隔，例如 US 或 LAX SFO）':'Countries / airports')+'<input id="k115dW" placeholder="US"></label>'
       +'<label>'+(z()?'範圍':'Scope')+'<select id="k115dC"><option value="dep">'+(z()?'從那裡起飛':'Departures')+'</option><option value="arr">'+(z()?'降落那裡':'Arrivals')+'</option><option value="both">'+(z()?'起降都算':'Both')+'</option></select></label>'

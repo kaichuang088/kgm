@@ -312,7 +312,7 @@ window.kgmBkkLhR1112B=function(f){try{if(!f)return false;var a=f.fr,b=f.to;if(a!
   window.kgmCrewWishMoreR1118A=function(){S.k118wAll=1;var el=document.getElementById('k118wb');if(el)el.innerHTML=body()};
   window.kgmCrewWishOpenR1118A=function(o){S.k118wOpen=!!o;if(o){var el=document.getElementById('k118wb');if(el&&!el.innerHTML)el.innerHTML=body()}};
   var LN={short:['短（≤30h）','Short'],mid:['中（30–56h）','Medium'],long:['長（56h+）','Long'],'48':['約 48 小時','~48 h']};
-  function months(){var cur=td().slice(0,7),open=window.kgmCrewWishMonthR1115A(),L=[];var nx=addM(cur,1);if(nx!==open)L.push([nx,'locked']);L.push([open,'open']);return L}
+  function months(){var cur=td().slice(0,7),open=window.kgmCrewWishMonthR1115A(),L=[];if(cur!==open)L.push([cur,'locked']);var nx=addM(cur,1);if(nx!==open&&nx!==cur)L.push([nx,'locked']);L.push([open,'open']);return L}   /* 1201A：加上這個月（已截止、照許願排班中）——才看得到誰送了、誰沒送、排到許願航點幾成（原本 12 月初只剩下個月一個分頁，結果欄全是 0） */
   function body(){var zh=z(),mo=S.k118wMo,pl=null;try{pl=window.kgmCrewPoolR121&&window.kgmCrewPoolR121()}catch(_){}var PM={};((pl&&pl.pilots)||[]).concat((pl&&pl.cabin)||[]).forEach(function(p){if(p&&p.empId)PM[p.empId]=p});
     /* 員工檔的機師／客艙（1201A 起組員池其他人也列，見下面） */
     var crew=(S.staff||[]).filter(function(x){return x&&x.empId&&(x.role==='pilot'||x.role==='cabin')&&x.active!==false&&!/resign|terminat|離職/i.test(String(x.employmentStatus||x.status||''))}).map(function(x){var q=PM[x.empId]||{};return [{empId:x.empId,name:x.name||q.name,rankCode:q.rankCode||x.rank,base:q.base||x.base,nat22:q.nat22},x.role==='pilot'?'P':'C']});
