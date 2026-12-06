@@ -93,4 +93,5 @@ window.kgmCrewPoolAsStaffR1201A=function(role,have){var P=pool121();if(PAS1201.p
   var hv={};(have||[]).forEach(function(s){if(s&&s.empId)hv[s.empId]=1});
   var out=(role==='pilot'?P.pilots:P.cabin).filter(function(x){return x&&x.empId&&!hv[x.empId]}).map(function(x){return {empId:x.empId,name:x.name,role:x.role,base:x.base||'TPE',yrsR1201A:+x.seniority||0,poolR1201A:1}});
   PAS1201.o[k]=out;return out};
-window.kgmCrewWhoR1201A=function(id){try{var P=pool121(),x=P.pilots.concat(P.cabin).filter(function(p){return p&&p.empId===id})[0];return x?{empId:x.empId,name:x.name,role:x.role,base:x.base||'TPE'}:null}catch(_){return null}};
+var WHO1201={pool:null,m:null};   /* 員編索引（組員池重建才重做；原本每次都把 3 萬人串起來掃一遍，班表頁一次問幾千次） */
+window.kgmCrewWhoR1201A=function(id){try{var P=pool121();if(WHO1201.pool!==P){var m={};P.pilots.forEach(function(p){if(p&&p.empId)m[p.empId]=p});P.cabin.forEach(function(p){if(p&&p.empId&&!m[p.empId])m[p.empId]=p});WHO1201={pool:P,m:m}}var x=WHO1201.m[id];return x?{empId:x.empId,name:x.name,role:x.role,base:x.base||'TPE'}:null}catch(_){return null}};
