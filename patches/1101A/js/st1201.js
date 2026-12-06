@@ -234,17 +234,19 @@
       if(!((fr===f.fr&&to===s.ap&&D===P.date)||(fr===s.ap&&to===f.to&&D===addD(P.date,s.depDD))))return;
       var j=window.kgmStopSplitR1201A([{legs:[{f:seaF(f,P.date),d:P.date}],via:null}])[0];if(j&&j.legs.length===2)out.push(j)})}catch(_){}return out};
   /* ── ② 組員 ── */
-  var CV=4,HS1201=6;   /* 4＝第七輪：多一級「在家待命」 */   /* 1201A 第四輪：換人紀錄版本（2＝只挑員工檔；3＝組員池每位都是固定的正式組員（cw1201）→ 一律重算） */
+  var CV=5,HS1201=6;   /* 5＝1207A：接手 DH 改讀班表（原本販售查詢看不到今天已起飛的班） */   /* 4＝第七輪：多一級「在家待命」 */   /* 1201A 第四輪：換人紀錄版本（2＝只挑員工檔；3＝組員池每位都是固定的正式組員（cw1201）→ 一律重算） */
   function FM(t){try{return window.kgmTypeFamilyR121?window.kgmTypeFamilyR121(t):t}catch(_){return t}}
   function has(d){try{return !!(window.kgmCrewHasDayR121&&window.kgmCrewHasDayR121(d))}catch(_){return false}}
   var INNER=null;   /* 這一層包之前的班表函式（換人之前） */
   function planRaw(d){try{return (INNER||window.kgmCrewPlanR121)(d)}catch(_){return null}}
   function H(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
   function busyOn(d,B){if(!has(d))return;var p=planRaw(d);((p&&p.flights)||[]).forEach(function(f){(f.pilots||[]).concat(f.cabin||[]).forEach(function(c){if(c&&c.empId)B[c.empId]=1})})}
-  function ownLegs(fr,to,d){var L=[];try{L=(sortedFlights(fr,to,d)||[]).filter(function(x){return x&&!x.partner&&!x.via&&x.fr===fr&&x.to===to&&/^KX\d{1,3}$/.test(x.code)})}catch(_){}return L}
-  function dhIn(I){var ap=I.s.ap,all=[];[addD(I.d2,-2),addD(I.d2,-1),I.d2].forEach(function(d){ownLegs('TPE',ap,d).forEach(function(x){all.push({code:x.code,date:d,dep:x.dep,arr:x.arr,dd:+x.dd||0,ta:absM(addD(d,+x.dd||0),x.arr,ap)})})});
+  /* 1207A（使用者：「TPE→KIX 沒有 KGM 直飛班？」）：原本用販售的 sortedFlights 找 → 今天已起飛、過去的班都不會出現，中停在今天或明天清晨就找不到 → 改讀班表（季節時刻、那天有飛、沒被取消） */
+  function ownLegs(fr,to,d){var L=[];try{var dt=new Date(d+'T00:00:00');[].concat(typeof FLIGHTS!=='undefined'?FLIGHTS:[],S.customFlights||[]).forEach(function(f){if(!f||f.partner||f.via||f.fr!==fr||f.to!==to||!/^KX\d{1,3}$/.test(f.code))return;var on=true;try{on=!!flyOn(f,dt)}catch(_){}if(!on)return;
+      var ov=(S.flightOverrides||{})[ovKey(f,d)]||(S.flightOverrides||{})[f.code+'_'+d]||{};if(/^(Cancelled|Diverted)$/.test(ov.status||''))return;var g=seaF(f,d);L.push({code:f.code,fr:f.fr,to:f.to,dep:ov.dep||g.dep,arr:ov.arr||g.arr,dd:ov.arr?(+ov.arrDD||0):(+g.dd||0)})})}catch(_){}return L}
+  function dhIn(I){var ap=I.s.ap,all=[];[addD(I.d2,-3),addD(I.d2,-2),addD(I.d2,-1),I.d2].forEach(function(d){ownLegs('TPE',ap,d).forEach(function(x){all.push({code:x.code,date:d,dep:x.dep,arr:x.arr,dd:+x.dd||0,ta:absM(addD(d,+x.dd||0),x.arr,ap)})})});
     var best=function(gap){var L=all.filter(function(x){return x.ta<=I.tD-gap});L.sort(function(a,b){return b.ta-a.ta});return L[0]||null};
-    return best(720)||best(180)}   /* 先找落地到接手起飛有 12 小時休息的最晚一班；沒有才找 3 小時以上的 */
+    return best(720)||best(180)||best(75)}   /* 先找落地到接手起飛有 12 小時休息的最晚一班；沒有才找 3 小時以上的；1207A：再沒有就找落地 75 分鐘以上的（落地直接接手） */
   function dhBack(I){var ap=I.s.ap;for(var k=0;k<=2;k++){var d=addD(I.dA,k),L=ownLegs(ap,'TPE',d).map(function(x){return {code:x.code,date:d,dep:x.dep,arr:x.arr,dd:+x.dd||0,td:absM(d,x.dep,ap)}}).filter(function(x){return x.td>=I.tA+600});
       if(L.length){L.sort(function(a,b){return a.td-b.td});return L[0]}}return null}
   function crewEval(k){var ov=(S.flightOverrides||{})[k],s=ov&&ov.stopR1201A;if(!s||!s.ap)return null;var P=parts(k);if(!P)return null;var sig=sigOf(s,ov);if(s.crew&&s.crew.sig===sig&&s.crew.v===CV)return s.crew;
@@ -278,7 +280,7 @@
       ins.forEach(function(x){
         notifyStaff(x.inId,Z?('【中停換組員・'+({standby:'待命',homeSb:'待命',reserve:'後備'}[x.from]||'')+'接手】'+m2+' '+P.code+' '+s.ap+'→'+P.f.to+' '+s.dep+' 起飛，請接手執飛（原 '+x.outName+'）。'+(rec.dhIn?('請搭 '+rec.dhIn.date.slice(5).replace('-','/')+' '+rec.dhIn.code+' '+rec.dhIn.dep+' TPE→'+s.ap+'（DH）前往。'):('TPE→'+s.ap+' 沒有 KGM 直飛班，交通另行通知。')))
           :('[Stop crew change] Please operate '+P.code+' '+s.ap+'→'+P.f.to+' on '+m2+' (replacing '+x.outName+').'));
-        notifyStaff(x.outId,Z?('【中停換組員】'+m1+' '+P.code+' 改為經停 '+s.ap+'，您飛到 '+s.ap+' 為止（'+s.ap+'→'+P.f.to+' 由 '+x.inName+' 接手）。'+(rec.dhBack?('回程請搭 '+rec.dhBack.date.slice(5).replace('-','/')+' '+rec.dhBack.code+' '+rec.dhBack.dep+' '+s.ap+'→TPE（DH）。'):'回程交通另行通知。')+'本班照原排班計薪。')
+        notifyStaff(x.outId,Z?('【中停換組員】'+m1+' '+P.code+' 改為經停 '+s.ap+'，您飛到 '+s.ap+' 為止（'+s.ap+'→'+P.f.to+' 由 '+x.inName+' 接手）。'+(rec.dhBack?('落地休息 10 小時後在 '+s.ap+' 待命（'+s.ap+'→TPE 的班缺人就接手），沒被叫用就搭 '+rec.dhBack.date.slice(5).replace('-','/')+' '+rec.dhBack.code+' '+rec.dhBack.dep+' '+s.ap+'→TPE（DH）回台北。'):'回程交通另行通知。')+'本班照原排班計薪。')
           :('[Stop crew change] You operate '+P.code+' only to '+s.ap+'; '+x.inName+' takes over. Paid as rostered.'))})}}catch(_){}
     return rec}
   window.kgmStopCrewEvalR1201A=crewEval;
@@ -295,8 +297,8 @@
     return '<div class="st1201-c chg"><b>'+(Z?'中停站換組員':'Crew change at stop')+'</b>　'+(Z?('起飛到最後落地 '+hm(c.elapsed)+'，超過 '+c.n+' 人制上限 '+hm(c.cap)+' → '+E(c.ap)+'→'+E(c.to)+' 由接手組員執飛'):(hm(c.elapsed)+' > '+hm(c.cap)))
       +'<ul>'+(c.ins||[]).map(function(x){return '<li>'+E(x.posZH||x.pos||x.role)+'　'+E(x.outName)+vt(x.outVirt)+' → <b>'+E(x.inName)+'</b>（'+E(x.inId)+'・'+src[x.from]+'）</li>'}).join('')+'</ul>'
       +(c.miss?'<p class="warn">'+(Z?('以下 '+c.miss+' 個位置找不到可派的組員（同職級、同機型族、前後一天沒勤務的人都排滿了），原組員仍排在全程，請人工安排：'):(c.miss+' position(s) unfilled; original crew still rostered — assign manually:'))+'</p><ul class="miss">'+(c.missL||[]).map(function(x){return '<li>'+E(x.posZH||x.role)+'　'+E(x.outName)+vt(x.virt)+'</li>'}).join('')+'</ul>':'')
-      +'<p>'+(c.dhIn?((Z?'接手組員 DH：':'Inbound DH: ')+E(c.dhIn.date.slice(5)+' '+c.dhIn.code+' '+c.dhIn.dep+' TPE→'+c.ap)):(Z?('TPE→'+E(c.ap)+' 沒有 KGM 直飛班，接手組員交通請另外安排。'):'No KGM flight to position crew.'))
-      +'<br>'+(c.dhBack?((Z?'原組員回程 DH：':'Return DH: ')+E(c.dhBack.date.slice(5)+' '+c.dhBack.code+' '+c.dhBack.dep+' '+c.ap+'→TPE')):(Z?'原組員回程沒有 KGM 直飛班，請另外安排。':'No KGM return flight.'))+'</p></div>'}
+      +'<p>'+(c.dhIn?((Z?'接手組員 DH：':'Inbound DH: ')+E(c.dhIn.date.slice(5)+' '+c.dhIn.code+' '+c.dhIn.dep+' TPE→'+c.ap)):(Z?('TPE→'+E(c.ap)+' 在接手起飛前三天內沒有 KGM 航班可以調派，接手組員交通請另外安排。'):'No KGM flight to position crew.'))
+      +'<br>'+(c.dhBack?((Z?'原組員回程：在 '+E(c.ap)+' 休息 10 小時後待命，'+E(c.ap)+'→TPE 的班缺人就接手；沒被叫用就搭 ':'Return: standby at '+E(c.ap)+', else DH on ')+E(c.dhBack.date.slice(5)+' '+c.dhBack.code+' '+c.dhBack.dep+' '+c.ap+'→TPE')+(Z?'（DH）回台北':'')):(Z?'原組員回程沒有 KGM 直飛班，請另外安排。':'No KGM return flight.'))+'</p></div>'}
   /* 班表最外層：那一班標中停；要換人 → 原組員那一段到中停站為止、接手組員多 DH＋第二段、原組員隔天 DH 回台北 */
   var IX=null,IXV=-1,IXT=0;
   function ix(){var now=Date.now();if(IX&&IXV===window.__st1201v&&now-IXT<5000)return IX;IX={};IXV=window.__st1201v;IXT=now;var O=S.flightOverrides||{};
@@ -313,7 +315,7 @@
         (c.ins||[]).forEach(function(m){
           if(m.outId===empId&&x.date===c.d1){(x.legs||[]).forEach(function(l,i){if(l&&!l.deadhead&&!l.stopOutR1201A&&l.code===c.code&&l.fr===c.fr){
               x.legs[i]=Object.assign({},l,{to:c.ap,route:c.fr+'–'+c.ap,arr:e.s.arr,block:I.tA-I.t0,blockStr:hm(I.tA-I.t0),stopOutR1201A:1,remark:(Z?('中停 '+c.ap+' 換組員（'+c.ap+'→'+c.to+' 由 '+m.inName+' 接手），照原排班計薪'):('Crew change at '+c.ap+'; paid as rostered'))})}})}
-          if(m.outId===empId&&c.dhBack&&x.date===c.dhBack.date&&!(x.legs||[]).some(function(l){return l&&l.stopDhR1201A===2}))(x.legs=x.legs||[]).push({code:'DH',route:c.ap+'–TPE',fr:c.ap,to:'TPE',dep:c.dhBack.dep,arr:c.dhBack.arr,type:'—',tail:'',block:0,blockStr:'DH',rank:'',deadhead:true,dhR913:true,remark:Z?'DH · 中停換組員回程':'DH · return after stop crew change',dhFlightR1004B:c.dhBack.code,dhOpR1004B:'',dhDateR1004B:c.dhBack.date,date:x.date,stopDhR1201A:2});
+          if(m.outId===empId&&c.dhBack&&x.date===c.dhBack.date&&!(x.legs||[]).some(function(l){return l&&l.stopDhR1201A===2}))(x.legs=x.legs||[]).push({code:'DH',route:c.ap+'–TPE',fr:c.ap,to:'TPE',dep:c.dhBack.dep,arr:c.dhBack.arr,type:'—',tail:'',block:0,blockStr:'DH',rank:'',deadhead:true,dhR913:true,remark:Z?'待命兼 DH · 中停換組員回程（沒被叫用就以旅客身分回台北）':'Standby / DH · return after stop crew change',dhFlightR1004B:c.dhBack.code,dhOpR1004B:'',dhDateR1004B:c.dhBack.date,date:x.date,stopDhR1201A:2});
           if(m.inId===empId&&c.dhIn&&x.date===c.dhIn.date&&!(x.legs||[]).some(function(l){return l&&l.stopDhR1201A===1}))(x.legs=x.legs||[]).push({code:'DH',route:'TPE–'+c.ap,fr:'TPE',to:c.ap,dep:c.dhIn.dep,arr:c.dhIn.arr,type:'—',tail:'',block:0,blockStr:'DH',rank:'',deadhead:true,dhR913:true,remark:Z?'DH · 中停接手前往':'DH · positioning for stop crew change',dhFlightR1004B:c.dhIn.code,dhOpR1004B:'',dhDateR1004B:c.dhIn.date,date:x.date,stopDhR1201A:1});
           if(m.inId===empId&&x.date===c.d2&&!(x.legs||[]).some(function(l){return l&&l.stopInR1201A})){(x.legs=x.legs||[]).push({code:c.code,route:c.ap+'–'+c.to,fr:c.ap,to:c.to,dep:e.s.dep,arr:I.arr,type:c.type,tail:'',block:I.tF-I.tD,blockStr:hm(I.tF-I.tD),rank:(Z?(({standby:'待命',homeSb:'待命',reserve:'後備'}[m.from]||'')+'接手（原 '):'Cover (was ')+m.outName+')',deadhead:false,dhR913:false,remark:Z?('中停 '+c.ap+' 換組員接手'):'Stop crew change cover',date:x.date,stopInR1201A:1});
             x.blockMin=(+x.blockMin||0)+(I.tF-I.tD);x.standby=null}
@@ -323,11 +325,26 @@
   /* 訂位行程（segs7：我的行程、行程管理、報到、登機證、艙單）讀 kgmApplySeasonR112／kgmSeasonLegR205（季節時刻）→ 那一天那一班換成實際時刻（最後抵達、總時間），標 stopR1201A */
   function baseF(code,fr,to){var A=[].concat(typeof FLIGHTS!=='undefined'?FLIGHTS:[],S.customFlights||[]);for(var i=0;i<A.length;i++){var x=A[i];if(x&&x.code===code&&x.fr===fr&&x.to===to&&!x.via&&!x.partner)return x}return null}
   function quick(code,date){var L=ix()[date];return !!(L&&L.some(function(e){return e.P.code===code}))}   /* 這天這班沒有中停 → 直接回原值（熱路徑） */
-  function legStop(r,code,fr,to,date){try{if(!r||!date||r.via||r.partner||!quick(code,date))return r;var f=baseF(code,fr,to);if(!f)return r;var I=info(f,date);if(!I)return r;var m=I.tF-I.t0;
+  /* 1207A（使用者：「我在航班動態更改一個未來航班的時間 販賣系統不會更新」）：後台航班狀態改的時刻（S.flightOverrides 的 dep／arr）原本只有航班動態看得到；
+     販售查詢（sortedFlights）只套航線管理的時刻（getBOV）。→ 人工改的時刻（系統的預估延誤 autoDelayR1023A、取消、轉降除外；中停另外處理）套到：
+     販售查詢（搜尋結果、選位、訂位帶入的時刻）、已訂位行程的航段時刻（kgmApplySeasonR112／kgmSeasonLegR205：行程管理、報到、登機證）。
+     抵達沒填 → 照原本的飛行時間推算。 */
+  function manOv(code,fr,to,date){var O=S.flightOverrides||{},ov=O[code+'_'+fr+'_'+to+'_'+date]||O[code+'_'+date];if(!ov||!ov.dep||ov.autoDelayR1023A||/^(Cancelled|Diverted)$/.test(ov.status||'')||(ov.stopR1201A&&ov.stopR1201A.ap))return null;return ov}
+  function tco(r,code,fr,to,date){try{if(!r||!date||r.via||r.partner||r.codeshare||!/^KX\d+$/.test(String(code||'')))return r;var ov=manOv(code,fr||r.fr,to||r.to,date);if(!ov)return r;
+      var F0=fr||r.fr,T0=to||r.to,dDD=+ov.depDD||0,dep=pad(ov.dep)||r.dep,d1=addD(date,dDD),t0=absM(d1,dep,F0),arr,dd,t1;
+      if(ov.arr){arr=pad(ov.arr);dd=+ov.arrDD||0;t1=absM(addD(d1,dd),arr,T0)}else{var o0=absM(date,r.dep,F0),o1=absM(addD(date,+r.dd||0),r.arr,T0),blk=(+r.dur>0?+r.dur:(o1-o0));t1=t0+blk;var la=loc(t1,T0,d1);arr=la.hm;dd=la.dd}
+      if(dep===r.dep&&arr===r.arr&&dd===(+r.dd||0)&&!dDD)return r;var m=t1-t0;
+      return Object.assign({},r,{dep:dep,arr:arr,dd:dd+dDD,dur:m,durStr:Math.floor(m/60)+'h '+(m%60)+'m',timeChgR1207A:{was:(r.dep||'')+'-'+(r.arr||''),depDD:dDD}})}catch(_){return r}}
+  window.kgmManTimeR1207A=function(r,date){return tco(r,r&&r.code,r&&r.fr,r&&r.to,date)};
+  var SF1207=null,SFN1207=0;   /* 一定要是最外層（bt26 之後裝的話會把季節時刻蓋回去）→ 不是我的就再包一次（套兩次結果一樣） */
+  function sfInstall1207(){var O=window.sortedFlights;if(typeof O!=='function'||O===SF1207||SFN1207>=12)return;SFN1207++;var w=function(fr,to,date){var r=O.apply(this,arguments);if(!date||!Array.isArray(r))return r;var ch=0;
+      var out=r.map(function(it){var c=tco(it,it&&it.code,it&&it.fr,it&&it.to,date);if(c!==it)ch++;return c});if(ch)out.sort(function(a,b){return String(a.dep||'').localeCompare(String(b.dep||''))});return out};
+    try{Object.keys(O).forEach(function(k){if(!(k in w))w[k]=O[k]})}catch(_){}w.__st1207=1;SF1207=w;window.sortedFlights=w;try{sortedFlights=w}catch(_){}}
+  function legStop(r,code,fr,to,date){try{if(!r||!date||r.via||r.partner)return r;if(!quick(code,date))return tco(r,code,fr,to,date);var f=baseF(code,fr,to);if(!f)return r;var I=info(f,date);if(!I)return r;var m=I.tF-I.t0;
       return Object.assign({},r,{dep:I.dep,arr:I.arr,dd:I.aDD-I.dDD,dur:m,durStr:Math.floor(m/60)+'h '+(m%60)+'m',stopR1201A:I.s.ap,stopArrR1201A:I.s.arr,stopDepR1201A:I.s.dep})}catch(_){return r}}
   function wrapSea(){var A=window.kgmApplySeasonR112;if(typeof A==='function'&&!A.__st1201){var wa=function(f,date){var r=A.apply(this,arguments);return f?legStop(r,f.code,f.fr,f.to,date):r};try{Object.keys(A).forEach(function(k){if(!(k in wa))wa[k]=A[k]})}catch(_){}wa.__st1201=1;window.kgmApplySeasonR112=wa}
     var L=window.kgmSeasonLegR205;if(typeof L==='function'&&!L.__st1201){var wl=function(code,fr,to,date){return legStop(L.apply(this,arguments),code,fr,to,date)};try{Object.keys(L).forEach(function(k){if(!(k in wl))wl[k]=L[k]})}catch(_){}wl.__st1201=1;window.kgmSeasonLegR205=wl}}
-  function hook2(){wrapPlan();wrapRos();wrapSea()}
+  function hook2(){wrapPlan();wrapRos();wrapSea();sfInstall1207()}
   hook2();[0,3000,9000,25000,60000,100000,150000].forEach(function(t){setTimeout(hook2,t)});setInterval(hook2,15000);
   try{var cs=document.createElement('style');cs.id='st1201-css';cs.textContent=
     '.st1201{background:#F4F9F6;border:1px dashed rgba(11,61,46,.35);border-radius:12px;padding:10px 12px;margin:2px 0}'
