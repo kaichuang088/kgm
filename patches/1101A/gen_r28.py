@@ -1042,6 +1042,7 @@ EMB28.append('mv123.js')   # 工作代號 1123A 資料搬家：本機檔案 → 
 EMB28.append('mc1201.js')   # 1201A S3 前台「我的案件」分「進行中／已解決」、一列一件（覆寫 window.kgmMyCasesBodyR920H，資料與篩選沿用 0920H）
 EMB28.append('st1201.js')   # 1201A S2 航班狀態編輯可選中停航點、前台航班動態那天拆兩段
 EMB28.append('ui1205.js')   # 1201A 第六輪：營收分析／會員管理／競標管理只改外觀（依分頁加 html class）
+EMB28.append('sb1201.js')   # 1201A 第七輪：閒置組員排在家待命（包 kgmRosterR196 最外層）
 # K3：r57 航線頁直接呼叫閉包裡的 newRouteHtml7()，window.kgmNewRouteHtmlR57 換掉也不會被叫到 → 改走 window（nf120 包在上面）
 RW('r57 newroute via window R1120A',"+'</tbody></table></div></section>'+newRouteHtml7()+newAirportHtml7();","+'</tbody></table></div></section>'+(window.kgmNewRouteHtmlR57||newRouteHtml7)()+newAirportHtml7();   /* 1120A K3：走 window，nf120 兩步驟表單才看得到 */")
 # L5（使用者：「HKG/MFM/MNL/OKA全數改EQV喔」）：香港、澳門、馬尼拉原本就是 EQV；沖繩五組（原本 B78X／A21N 固定）與馬尼拉 KX253／254（A21N 固定）改 EQV（原始碼寫舊班號）

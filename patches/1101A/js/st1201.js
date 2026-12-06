@@ -234,7 +234,7 @@
       if(!((fr===f.fr&&to===s.ap&&D===P.date)||(fr===s.ap&&to===f.to&&D===addD(P.date,s.depDD))))return;
       var j=window.kgmStopSplitR1201A([{legs:[{f:seaF(f,P.date),d:P.date}],via:null}])[0];if(j&&j.legs.length===2)out.push(j)})}catch(_){}return out};
   /* ── ② 組員 ── */
-  var CV=3;   /* 1201A 第四輪：換人紀錄版本（2＝只挑員工檔；3＝組員池每位都是固定的正式組員（cw1201）→ 一律重算） */
+  var CV=4,HS1201=6;   /* 4＝第七輪：多一級「在家待命」 */   /* 1201A 第四輪：換人紀錄版本（2＝只挑員工檔；3＝組員池每位都是固定的正式組員（cw1201）→ 一律重算） */
   function FM(t){try{return window.kgmTypeFamilyR121?window.kgmTypeFamilyR121(t):t}catch(_){return t}}
   function has(d){try{return !!(window.kgmCrewHasDayR121&&window.kgmCrewHasDayR121(d))}catch(_){return false}}
   var INNER=null;   /* 這一層包之前的班表函式（換人之前） */
@@ -265,8 +265,10 @@
     function off(id){try{return !!(window.kgmCrewOffR928&&window.kgmCrewOffR928(id,I.d2))}catch(_){return false}}
     function pick(role,c){var rc=c.rankCode||c.rank,L0=role==='pilot'?(pool.pilots||[]):(pool.cabin||[]);
       var ok=function(x){if(!x||(RS[x.empId]&&RS[x.empId].role!==role)||B[x.empId]||off(x.empId)||(x.base||'TPE')!=='TPE'||(!bkk&&x.nat22==='TH'))return false;return role==='pilot'?(x.role==='pilot'&&(x.fam||x.rating)===fam&&x.rank===rc):(x.role==='cabin'&&x.rank===rc)};
-      var tiers=[sb.map(function(id){return by[id]}).filter(ok),L0.filter(function(x){return x.reserve&&ok(x)}),L0.filter(ok)];
-      for(var t=0;t<tiers.length;t++){var L=tiers[t];if(L.length){L.sort(function(a,b){return H(I.d2+P.code+a.empId)-H(I.d2+P.code+b.empId)});B[L[0].empId]=1;return {x:L[0],from:['standby','reserve','pool'][t]}}}return null}
+      /* 1201A 第七輪：引擎待命名單之後，先挑排了「在家待命」的人（sb1201；每個位置最多看 HS 位，每位要算一次個人班表） */
+      var all=L0.filter(ok).sort(function(a,b){return H(I.d2+P.code+a.empId)-H(I.d2+P.code+b.empId)}),hs=[];if(window.kgmCrewHomeSbR1201A)for(var q=0;q<all.length&&q<HS1201&&!hs.length;q++)if(window.kgmCrewHomeSbR1201A(all[q].empId,I.d2))hs.push(all[q]);
+      var tiers=[sb.map(function(id){return by[id]}).filter(ok),hs,all.filter(function(x){return x.reserve}),all];
+      for(var t=0;t<tiers.length;t++){var L=tiers[t];if(L.length){if(t===0)L.sort(function(a,b){return H(I.d2+P.code+a.empId)-H(I.d2+P.code+b.empId)});B[L[0].empId]=1;return {x:L[0],from:['standby','homeSb','reserve','pool'][t]}}}return null}
     var ins=[],miss=0,missL=[];
     (pf.pilots||[]).forEach(function(c){if(!c)return;var r=pick('pilot',c);if(!r){miss++;missL.push({role:'pilot',outId:c.empId,outName:c.name,posZH:c.posZH||c.rank||'',virt:!RS[c.empId]});return}ins.push({role:'pilot',outId:c.empId,outName:c.name,outVirt:!RS[c.empId],inId:r.x.empId,inName:r.x.name,pos:c.posCode||'',posZH:c.posZH||c.rank||'',from:r.from})});
     (pf.cabin||[]).forEach(function(c){if(!c)return;var r=pick('cabin',c);if(!r){miss++;missL.push({role:'cabin',outId:c.empId,outName:c.name,posZH:c.posZH||c.rank||'',virt:!RS[c.empId]});return}ins.push({role:'cabin',outId:c.empId,outName:c.name,outVirt:!RS[c.empId],inId:r.x.empId,inName:r.x.name,pos:c.posCode||'',posZH:c.posZH||c.rank||'',from:r.from})});
@@ -274,7 +276,7 @@
     s.crew=rec;
     try{if(typeof notifyStaff==='function'){var Z=z(),m2=I.d2.slice(5).replace('-','/'),m1=I.d1.slice(5).replace('-','/');
       ins.forEach(function(x){
-        notifyStaff(x.inId,Z?('【中停換組員・'+({standby:'待命',reserve:'後備'}[x.from]||'')+'接手】'+m2+' '+P.code+' '+s.ap+'→'+P.f.to+' '+s.dep+' 起飛，請接手執飛（原 '+x.outName+'）。'+(rec.dhIn?('請搭 '+rec.dhIn.date.slice(5).replace('-','/')+' '+rec.dhIn.code+' '+rec.dhIn.dep+' TPE→'+s.ap+'（DH）前往。'):('TPE→'+s.ap+' 沒有 KGM 直飛班，交通另行通知。')))
+        notifyStaff(x.inId,Z?('【中停換組員・'+({standby:'待命',homeSb:'待命',reserve:'後備'}[x.from]||'')+'接手】'+m2+' '+P.code+' '+s.ap+'→'+P.f.to+' '+s.dep+' 起飛，請接手執飛（原 '+x.outName+'）。'+(rec.dhIn?('請搭 '+rec.dhIn.date.slice(5).replace('-','/')+' '+rec.dhIn.code+' '+rec.dhIn.dep+' TPE→'+s.ap+'（DH）前往。'):('TPE→'+s.ap+' 沒有 KGM 直飛班，交通另行通知。')))
           :('[Stop crew change] Please operate '+P.code+' '+s.ap+'→'+P.f.to+' on '+m2+' (replacing '+x.outName+').'));
         notifyStaff(x.outId,Z?('【中停換組員】'+m1+' '+P.code+' 改為經停 '+s.ap+'，您飛到 '+s.ap+' 為止（'+s.ap+'→'+P.f.to+' 由 '+x.inName+' 接手）。'+(rec.dhBack?('回程請搭 '+rec.dhBack.date.slice(5).replace('-','/')+' '+rec.dhBack.code+' '+rec.dhBack.dep+' '+s.ap+'→TPE（DH）。'):'回程交通另行通知。')+'本班照原排班計薪。')
           :('[Stop crew change] You operate '+P.code+' only to '+s.ap+'; '+x.inName+' takes over. Paid as rostered.'))})}}catch(_){}
@@ -289,7 +291,7 @@
     if(!c)return '<div class="st1201-c">'+(Z?'組員：這天的組員班表還沒算好；算好後系統會自動判斷要不要在中停站換組員（背景每分鐘看一次）。':'Crew: decided automatically once this day\'s roster is built.')+'</div>';
     if(c.need===null)return '<div class="st1201-c">'+(Z?'組員：班表上這一班沒有派組員，不需換人。':'Crew: none rostered on this flight.')+'</div>';
     if(!c.need)return '<div class="st1201-c ok">'+(Z?('組員：原組員飛完全程（起飛到最後落地 '+hm(c.elapsed)+'，'+c.n+' 人制上限 '+hm(c.cap)+'）。'):('Crew: original crew continues ('+hm(c.elapsed)+' ≤ '+hm(c.cap)+').'))+'</div>';
-    var src={standby:Z?'待命':'standby',reserve:Z?'後備':'reserve',pool:Z?'前後一天沒勤務':'off duty'},vt=function(v){return ''};
+    var src={homeSb:Z?'在家待命':'home standby',standby:Z?'待命':'standby',reserve:Z?'後備':'reserve',pool:Z?'前後一天沒勤務':'off duty'},vt=function(v){return ''};
     return '<div class="st1201-c chg"><b>'+(Z?'中停站換組員':'Crew change at stop')+'</b>　'+(Z?('起飛到最後落地 '+hm(c.elapsed)+'，超過 '+c.n+' 人制上限 '+hm(c.cap)+' → '+E(c.ap)+'→'+E(c.to)+' 由接手組員執飛'):(hm(c.elapsed)+' > '+hm(c.cap)))
       +'<ul>'+(c.ins||[]).map(function(x){return '<li>'+E(x.posZH||x.pos||x.role)+'　'+E(x.outName)+vt(x.outVirt)+' → <b>'+E(x.inName)+'</b>（'+E(x.inId)+'・'+src[x.from]+'）</li>'}).join('')+'</ul>'
       +(c.miss?'<p class="warn">'+(Z?('以下 '+c.miss+' 個位置找不到可派的組員（同職級、同機型族、前後一天沒勤務的人都排滿了），原組員仍排在全程，請人工安排：'):(c.miss+' position(s) unfilled; original crew still rostered — assign manually:'))+'</p><ul class="miss">'+(c.missL||[]).map(function(x){return '<li>'+E(x.posZH||x.role)+'　'+E(x.outName)+vt(x.virt)+'</li>'}).join('')+'</ul>':'')
@@ -313,7 +315,7 @@
               x.legs[i]=Object.assign({},l,{to:c.ap,route:c.fr+'–'+c.ap,arr:e.s.arr,block:I.tA-I.t0,blockStr:hm(I.tA-I.t0),stopOutR1201A:1,remark:(Z?('中停 '+c.ap+' 換組員（'+c.ap+'→'+c.to+' 由 '+m.inName+' 接手），照原排班計薪'):('Crew change at '+c.ap+'; paid as rostered'))})}})}
           if(m.outId===empId&&c.dhBack&&x.date===c.dhBack.date&&!(x.legs||[]).some(function(l){return l&&l.stopDhR1201A===2}))(x.legs=x.legs||[]).push({code:'DH',route:c.ap+'–TPE',fr:c.ap,to:'TPE',dep:c.dhBack.dep,arr:c.dhBack.arr,type:'—',tail:'',block:0,blockStr:'DH',rank:'',deadhead:true,dhR913:true,remark:Z?'DH · 中停換組員回程':'DH · return after stop crew change',dhFlightR1004B:c.dhBack.code,dhOpR1004B:'',dhDateR1004B:c.dhBack.date,date:x.date,stopDhR1201A:2});
           if(m.inId===empId&&c.dhIn&&x.date===c.dhIn.date&&!(x.legs||[]).some(function(l){return l&&l.stopDhR1201A===1}))(x.legs=x.legs||[]).push({code:'DH',route:'TPE–'+c.ap,fr:'TPE',to:c.ap,dep:c.dhIn.dep,arr:c.dhIn.arr,type:'—',tail:'',block:0,blockStr:'DH',rank:'',deadhead:true,dhR913:true,remark:Z?'DH · 中停接手前往':'DH · positioning for stop crew change',dhFlightR1004B:c.dhIn.code,dhOpR1004B:'',dhDateR1004B:c.dhIn.date,date:x.date,stopDhR1201A:1});
-          if(m.inId===empId&&x.date===c.d2&&!(x.legs||[]).some(function(l){return l&&l.stopInR1201A})){(x.legs=x.legs||[]).push({code:c.code,route:c.ap+'–'+c.to,fr:c.ap,to:c.to,dep:e.s.dep,arr:I.arr,type:c.type,tail:'',block:I.tF-I.tD,blockStr:hm(I.tF-I.tD),rank:(Z?(({standby:'待命',reserve:'後備'}[m.from]||'')+'接手（原 '):'Cover (was ')+m.outName+')',deadhead:false,dhR913:false,remark:Z?('中停 '+c.ap+' 換組員接手'):'Stop crew change cover',date:x.date,stopInR1201A:1});
+          if(m.inId===empId&&x.date===c.d2&&!(x.legs||[]).some(function(l){return l&&l.stopInR1201A})){(x.legs=x.legs||[]).push({code:c.code,route:c.ap+'–'+c.to,fr:c.ap,to:c.to,dep:e.s.dep,arr:I.arr,type:c.type,tail:'',block:I.tF-I.tD,blockStr:hm(I.tF-I.tD),rank:(Z?(({standby:'待命',homeSb:'待命',reserve:'後備'}[m.from]||'')+'接手（原 '):'Cover (was ')+m.outName+')',deadhead:false,dhR913:false,remark:Z?('中停 '+c.ap+' 換組員接手'):'Stop crew change cover',date:x.date,stopInR1201A:1});
             x.blockMin=(+x.blockMin||0)+(I.tF-I.tD);x.standby=null}
           (x.legs||[]).sort(function(a,b){return String(a.dep||'').localeCompare(String(b.dep||''))})})})})}catch(_){}return r}
   function wrapPlan(){var O=window.kgmCrewPlanR121;if(typeof O!=='function'||O.__st1201)return;INNER=O;var w=function(d){return applyPlan(d||T(),O.apply(this,arguments))};try{Object.keys(O).forEach(function(k){if(!(k in w))w[k]=O[k]})}catch(_){}w.__st1201=1;window.kgmCrewPlanR121=w}
