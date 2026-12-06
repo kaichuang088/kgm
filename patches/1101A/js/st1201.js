@@ -234,7 +234,7 @@
       if(!((fr===f.fr&&to===s.ap&&D===P.date)||(fr===s.ap&&to===f.to&&D===addD(P.date,s.depDD))))return;
       var j=window.kgmStopSplitR1201A([{legs:[{f:seaF(f,P.date),d:P.date}],via:null}])[0];if(j&&j.legs.length===2)out.push(j)})}catch(_){}return out};
   /* ── ② 組員 ── */
-  var CV=5,HS1201=6;   /* 5＝1207A：接手 DH 改讀班表（原本販售查詢看不到今天已起飛的班） */   /* 4＝第七輪：多一級「在家待命」 */   /* 1201A 第四輪：換人紀錄版本（2＝只挑員工檔；3＝組員池每位都是固定的正式組員（cw1201）→ 一律重算） */
+  var CV=5;   /* 5＝1207A：接手 DH 改讀班表（原本販售查詢看不到今天已起飛的班） */   /* 4＝第七輪：多一級「在家待命」 */   /* 1201A 第四輪：換人紀錄版本（2＝只挑員工檔；3＝組員池每位都是固定的正式組員（cw1201）→ 一律重算） */
   function FM(t){try{return window.kgmTypeFamilyR121?window.kgmTypeFamilyR121(t):t}catch(_){return t}}
   function has(d){try{return !!(window.kgmCrewHasDayR121&&window.kgmCrewHasDayR121(d))}catch(_){return false}}
   var INNER=null;   /* 這一層包之前的班表函式（換人之前） */
@@ -260,7 +260,7 @@
     /* 1201A 第四輪（使用者：「你圖二的這些 is made up? cannot!!」→「C不能mock」）：組員池每一位的機型族／職級／國籍都固定（cw1201）、組員名單查得到，
        接手組員從組員池挑（同職級、機師同機型族、前後一天沒勤務）；找不到就列出來請人工安排。 */
     var RS=realMap();
-    var B={};[addD(I.d2,-1),I.d2,addD(I.d2,1)].forEach(function(x){busyOn(x,B)});(pf.pilots||[]).concat(pf.cabin||[]).forEach(function(c){if(c)B[c.empId]=1});
+    var B={};[addD(I.d2,-1),I.d2,addD(I.d2,1)].forEach(function(x){busyOn(x,B)});var B2={};busyOn(addD(I.d2,-2),B2);(pf.pilots||[]).concat(pf.cabin||[]).forEach(function(c){if(c)B[c.empId]=1});
     Object.keys(S.flightOverrides||{}).forEach(function(kk){var c=((S.flightOverrides[kk]||{}).stopR1201A||{}).crew;if(kk!==k&&c&&c.ins&&Math.abs(Date.parse(c.d2||'2000-01-01')-Date.parse(I.d2))<=2*864e5)c.ins.forEach(function(x){B[x.inId]=1})});   /* 別的中停換人已經用掉的 */
     var sb=[];try{var p2=has(I.d2)?planRaw(I.d2):null;sb=((p2&&p2.standby)||[]).map(function(x){return x.empId})}catch(_){}
     var bkk=/BKK/.test(P.f.fr+P.f.to+s.ap),fam=FM(pf.type);
@@ -268,7 +268,9 @@
     function pick(role,c){var rc=c.rankCode||c.rank,L0=role==='pilot'?(pool.pilots||[]):(pool.cabin||[]);
       var ok=function(x){if(!x||(RS[x.empId]&&RS[x.empId].role!==role)||B[x.empId]||off(x.empId)||(x.base||'TPE')!=='TPE'||(!bkk&&x.nat22==='TH'))return false;return role==='pilot'?(x.role==='pilot'&&(x.fam||x.rating)===fam&&x.rank===rc):(x.role==='cabin'&&x.rank===rc)};
       /* 1201A 第七輪：引擎待命名單之後，先挑排了「在家待命」的人（sb1201；每個位置最多看 HS 位，每位要算一次個人班表） */
-      var all=L0.filter(ok).sort(function(a,b){return H(I.d2+P.code+a.empId)-H(I.d2+P.code+b.empId)}),hs=[];if(window.kgmCrewHomeSbR1201A)for(var q=0;q<all.length&&q<HS1201&&!hs.length;q++)if(window.kgmCrewHomeSbR1201A(all[q].empId,I.d2))hs.push(all[q]);
+      /* 1207A（使用者：「這次後台格外卡頓」）：原本每個位置要算最多 6 位候選人的 60 天個人班表（每位 60～150ms）→ 一個中停重算 87 秒、整頁卡住。
+         改用已經算好的組員班表：接手日前 2 天到後 1 天都沒有勤務的人＝在家待命（跟 sb1201 飛完休 2 天的規則一致），不再算個人班表。 */
+      var all=L0.filter(ok).sort(function(a,b){return H(I.d2+P.code+a.empId)-H(I.d2+P.code+b.empId)}),hs=all.filter(function(x){return !B2[x.empId]}).slice(0,1);
       var tiers=[sb.map(function(id){return by[id]}).filter(ok),hs,all.filter(function(x){return x.reserve}),all];
       for(var t=0;t<tiers.length;t++){var L=tiers[t];if(L.length){if(t===0)L.sort(function(a,b){return H(I.d2+P.code+a.empId)-H(I.d2+P.code+b.empId)});B[L[0].empId]=1;return {x:L[0],from:['standby','homeSb','reserve','pool'][t]}}}return null}
     var ins=[],miss=0,missL=[];
