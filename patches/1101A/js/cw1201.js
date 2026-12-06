@@ -24,8 +24,8 @@ var FIXLAST1201=null,PSV1201=0;
 /* 1201A 第七輪（使用者：「A and B，減少一點組員人數加入待命」）：組員池是需求的 3 倍（1022A 人力係數），約四成 45 天沒飛 →
    固定一批員編雜湊落在 CUT1201‰ 以內的引擎組員「離職」（從組員池拿掉；員工檔的人、已公布班表上的人、中停接手的人不動）。
    同一批人每次都一樣（員編雜湊）；之後需求變大要招人照舊招新員編。機型族不足的判斷用扣掉離職比例後的需求，不會把離職的又招回來。 */
-var CUT1201=80;   /* 8%：45 天實測 10% 每班組員都滿、15% 有 2 班缺機師（KX47／KX29 1 月週二本來就剛好夠）→ 留一點餘裕給 60 天與春節 */
-function cut1201(){try{var v=localStorage.getItem('kgm1201_cut');if(v!=null&&v!=='')return Math.max(0,Math.min(500,+v||0))}catch(_){}return CUT1201}   /* 測試用：localStorage kgm1201_cut 覆蓋 */
+var CUT1201={pilot:0,cabin:100};   /* 60 天實測：機師只要減 8% 就從 3 班變 9 班缺機師（1 月底～2 月初的 KX29／47／30／48／101，不減也有 3 班，原本就缺）→ 機師不減；客艙減到 15% 都沒有缺 → 客艙減 10% */
+function cut1201(role){try{var v=localStorage.getItem('kgm1201_cut');if(v!=null&&v!==''){var q=String(v).split(',');var x=+(role==='pilot'?q[0]:(q[1]!=null?q[1]:q[0]))||0;return Math.max(0,Math.min(500,x))}}catch(_){}return CUT1201[role]||0}   /* 測試用：localStorage kgm1201_cut＝'機師,客艙'（‰） */   /* 測試用：localStorage kgm1201_cut 覆蓋 */
 var KEEP1201={k:'',o:{}};
 function keep1201(){var o={};try{(S.staff||[]).forEach(function(x){if(x&&x.empId)o[x.empId]=1});var j=JSON.stringify(S.crewFreezeR928||{});if(j.length>2)(j.match(/K\d{5,6}/g)||[]).forEach(function(id){o[id]=1});
     Object.keys(S.flightOverrides||{}).forEach(function(k){var c=((S.flightOverrides[k]||{}).stopR1201A||{}).crew;if(c&&c.ins)c.ins.forEach(function(x){o[x.inId]=1})})}catch(_){}return o}
@@ -52,7 +52,7 @@ function fix1201(pilots,cabin,byType){
     var nt=NTB1201[C[i*3+1]],ti=nt==='TH'?parseInt(F.th[p.empId],36):null;if(RKB1201[C[i*3]]!==p.baseRankR1009B){setRank(p,RKB1201[C[i*3]]);lv.push(p)}setNat(p,nt);setName(p,nt,ti);if(fd(C[i*3+2]))p.famR1108A=fd(C[i*3+2]);fz[p.empId]=1});
   if(lv.length)try{lvApply1009B(lv,T())}catch(_){}   /* 晉升照舊套在固定的原職級上 */
   /* 離職（第七輪）：從組員池拿掉 */
-  var CUT=cut1201(),gone=0;if(CUT>0){var KP=keep1201(),cf=function(L){for(var i=L.length-1;i>=0;i--){var p=L[i];if(p&&p.virtualR121&&!KP[p.empId]&&H(p.empId+'|cut1201')%1000<CUT){L.splice(i,1);gone++}}};cf(pilots);cf(cabin)}
+  var CUT=cut1201('pilot'),CUTC=cut1201('cabin'),gone=0;if(CUT>0||CUTC>0){var KP=keep1201(),cf=function(L,c){if(!(c>0))return;for(var i=L.length-1;i>=0;i--){var p=L[i];if(p&&p.virtualR121&&!KP[p.empId]&&H(p.empId+'|cut1201')%1000<c){L.splice(i,1);gone++}}};cf(pilots,CUT);cf(cabin,CUTC)}
   /* 泰籍新進組員的姓名不跟已定案的人重複 */
   var used={};pilots.concat(cabin).forEach(function(p){if(fz[p.empId]&&p.nat22==='TH'&&p.virtualR121)used[p.name]=1});
   var nx=0;pilots.concat(cabin).forEach(function(p){if(fz[p.empId]||p.nat22!=='TH'||!p.virtualR121||!used[p.name]){if(p.nat22==='TH'&&p.virtualR121&&!fz[p.empId])used[p.name]=1;return}
@@ -85,7 +85,7 @@ function fix1201(pilots,cabin,byType){
   /* 機型族改了 → 依機型分組重排 */
   if(byType){Object.keys(byType).forEach(function(k){delete byType[k]});pilots.forEach(function(p){(byType[p.fam||p.rating]=byType[p.fam||p.rating]||[]).push(p)});
     Object.keys(byType).forEach(function(t){byType[t].sort(function(a,b){return String(a.empId).localeCompare(b.empId)})})}
-  FIXLAST1201={rec:rec,applied:Object.keys(fz).length,recorded:ch,moved:mv,sht:sht,cut:CUT,gone:gone,at:Date.now()};
+  FIXLAST1201={rec:rec,applied:Object.keys(fz).length,recorded:ch,moved:mv,sht:sht,cut:CUT+','+CUTC,gone:gone,at:Date.now()};
 }
 /* 1201A 第四輪 C：組員名單（後台組員班表頁 staff196）也列出組員池裡的每一位（不只員工檔的 442 位）；年資＝組員池的年資 */
 var PAS1201={pool:null,o:{}};
