@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext()).newPage();await p.route(/workers\.dev/,r=>r.abort());
+ await p.goto('file://'+(process.argv[2]||'/tmp/j/kgm.html'),{waitUntil:'domcontentloaded',timeout:300000});
+ await p.waitForFunction(()=>window.KGM_FULLDONE_1006A,null,{timeout:250000}).catch(()=>{});
+ const D=await p.evaluate(()=>{for(let k=1;k<9;k++){const d=addDays(todayISO(),k);if(sortedFlights('BOS','TPE',d).some(f=>f.code==='KX40'))return d}});
+ await p.waitForFunction(D=>kgmCrewHasDayR121(D)&&kgmCrewHasDayR121(addDays(D,1)),D,{timeout:400000,polling:3000}).catch(()=>{});
+ const r=await p.evaluate(D=>{const f=FLIGHTS.find(x=>x.code==='KX40');const k=(typeof _ovKey==='function')?_ovKey(f,D):'KX40_'+D;
+   S.flightOverrides[k]={status:'Time Change',stopR1201A:{ap:'KIX',arr:'04:40',arrDD:1,dep:'06:00',depDD:1}};
+   const t=performance.now();const c=window.kgmStopCrewEvalR1201A(k);const ms=performance.now()-t;
+   const t2=performance.now();const r1=kgmRosterR196((c&&c.ins&&c.ins[0]||{}).inId||'K71487',62);const rms=performance.now()-t2;
+   return {D,ms:Math.round(ms),rosterMs:Math.round(rms),need:c&&c.need,ins:c&&c.ins&&c.ins.length,miss:c&&c.miss,from:c&&c.ins&&c.ins.reduce((o,x)=>{o[x.from]=(o[x.from]||0)+1;return o},{}),dhIn:c&&c.dhIn,dhBack:c&&c.dhBack&&c.dhBack.code}},D);
+ console.log(JSON.stringify(r));await b.close()})();

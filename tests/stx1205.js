@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1440,height:900}})).newPage();await p.route(/workers\.dev/,r=>r.abort());
+ const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,150)));
+ await p.goto('file:///tmp/j/kgm.html',{waitUntil:'domcontentloaded',timeout:300000});
+ await p.waitForFunction(()=>window.KGM_FULLDONE_1006A,null,{timeout:250000}).catch(()=>{});await p.waitForTimeout(60000);
+ await p.evaluate(()=>{S.adminAuthed=true;S.adminUser={name:'CEO',empId:'MASTER',role:'ceo'};S.view='admin';S.adminTab='dashboard';render()});await p.waitForTimeout(2000);
+ const r=await p.evaluate(async()=>{const t=performance.now();S.adminTab='stafftix';render();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));const a=performance.now()-t;
+   await new Promise(r=>setTimeout(r,2500));const res=[...document.querySelectorAll('.st121-simt tbody tr')].map(t=>t.lastElementChild.textContent);const c={};res.forEach(x=>c[x]=(c[x]||0)+1);
+   return {firstPaintMs:Math.round(a),counts:c,kpi:(document.querySelector('.st121-k')||{}).innerText}});
+ console.log(JSON.stringify(r));console.log('ERR',JSON.stringify(errs));await b.close()})();

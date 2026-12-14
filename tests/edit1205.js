@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1500,height:1000},deviceScaleFactor:1})).newPage();await p.route(/workers\.dev/,r=>r.abort());
+ const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,150)));p.on('dialog',d=>d.accept());
+ await p.goto('file:///tmp/j/kgm.html',{waitUntil:'domcontentloaded',timeout:300000});
+ await p.waitForFunction(()=>window.KGM_FULLDONE_1006A,null,{timeout:250000}).catch(()=>{});
+ const D=await p.evaluate(()=>addDays(todayISO(),3));
+ await p.waitForFunction(D=>window.kgmCrewHasDayR121&&kgmCrewHasDayR121(D),D,{timeout:300000,polling:3000}).catch(()=>{});
+ await p.evaluate(D=>{S.adminAuthed=true;S.adminUser={name:'CEO',empId:'MASTER',role:'ceo'};S.view='admin';S.adminTab='status';S.adSearchFr='BOS';S.adSearchTo='TPE';S.adSearchDate=D;S.adEditKey='';render()},D);
+ await p.waitForTimeout(1500);await p.evaluate(()=>document.querySelector('button[onclick^="S.adEditKey="]').click());await p.waitForTimeout(1500);
+ await p.evaluate(()=>{const e=document.getElementById('adStopAp');e.value='KIX';e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForTimeout(600);
+ await p.click('#adStopArr',{clickCount:3});await p.keyboard.type('04:40');await p.click('#adStopDep',{clickCount:3});await p.keyboard.type('06:00');await p.waitForTimeout(800);
+ console.log('PV',await p.evaluate(()=>document.querySelector('.st1201-pv').innerText));
+ const c=await p.evaluate(()=>{const r=document.querySelector('.k28-edit').getBoundingClientRect();return {x:r.x,y:r.y+window.scrollY,width:r.width,height:r.height}});
+ await p.screenshot({path:'/tmp/j/edit_full.png',clip:c,fullPage:true});console.log('H',c.height,'ERR',JSON.stringify(errs));await b.close()})();
