@@ -21,6 +21,22 @@ function head1201(want){try{var F=fx1201();return {pilot:Math.max(want.pilot,+F.
 window.kgmCrewFixStatR1201A=function(){var F=fx1201(),n=function(s){var k=0;for(var i=0;i<s.length;i+=3)if(s.charAt(i)!=='.')k++;return k};
   return {head:F.head,pilotsFixed:n(F.p),cabinFixed:n(F.c),staffFixed:Object.keys(F.s).length,th:Object.keys(F.th).length,chars:JSON.stringify(F).length,last:FIXLAST1201}};
 var FIXLAST1201=null,PSV1201=0;
+/* 1207A（使用者：「2/1 KX45、2/2 KX29／KX47 機師只排到 0～1 位（需要 3 位）……ok」）：上面招人只看平均需求（demand121），尖峰日某機型族的機師全被用掉（人在外站、休息、月上限）就會缺
+   （實測機師少 8% 時 2/6～2/9 A350 家族 KX30／101／84／45／29／47 整班 0 位，跟使用者看到的同一批班）→
+   背景掃已算好的組員班表（不算新的日子），每個機型族「連續 7 天缺幾位機師」的最大值（超長程一趟人在外站加休息 4～5 天，2/6 派出去的人 2/8、2/9 回不來，只看單日會低估）；
+   F.xs＝要多招的人數：用同一份組員池算的結果只取最大值，招過人（組員池變大）之後還缺、而且缺額有變少就再加上去（沒變少＝招人沒用，停止）；每族最多 150。下一次重建組員池（下次開頁）照 F.xs 多招（新進虛擬組員排在最後，平常輪不到），
+   組員存檔指紋含組員池人數（gen sig25），招了人就用新名單重算。沒有缺人時 F.xs 不變、組員池跟原本完全一樣。 */
+var XSL1201=null;
+window.kgmCrewShortScanR1207A=function(days){var F=fx1201(),xs=F.xs=F.xs||{},xp=F.xsP=F.xsP||{},byDay={},mx={},ex=[],seen=0,ch=0,np0=0;days=+days||60;
+  try{np0=(pool121().pilots||[]).length;
+    for(var i=0;i<days;i++){var d=addDays(T(),i);if(!window.kgmCrewHasDayR121(d))continue;seen++;var pl=window.kgmCrewPlanR121(d),per=byDay[i]={};
+      (pl&&pl.flights||[]).forEach(function(f){if(!f||f.positioning)return;var n=+((f.complement||{}).n)||0,np=(f.pilots||[]).filter(Boolean).length;if(np<n){var fm=fam121(f.type);per[fm]=(per[fm]||0)+(n-np);if(ex.length<8)ex.push(d+' '+f.code+' '+fm+' '+np+'/'+n)}})}
+    for(var a=0;a<days;a++){var w={};for(var b=a;b<a+7&&b<days;b++){var q=byDay[b]||{};for(var k in q)w[k]=(w[k]||0)+q[k]}for(var k2 in w)if(w[k2]>(mx[k2]||0))mx[k2]=w[k2]}
+    var xl=F.xsS=F.xsS||{};Object.keys(mx).forEach(function(fm){var old=+xs[fm]||0,nw=xp[fm]&&xp[fm]!==np0,v;if(nw&&xl[fm]!=null&&mx[fm]>=xl[fm])v=old;   /* 招過人缺額卻沒變少（例如缺的是外站的人，在台北多招沒用）→ 不再加，免得每次開頁都招人、組員班表每次重算 */
+      else v=nw?old+mx[fm]:Math.max(old,mx[fm]);v=Math.min(150,v);if(nw||v!==old){xl[fm]=mx[fm];xp[fm]=np0}if(v!==old){xs[fm]=v;ch++}else if(nw)ch++});
+    if(ch){F.xsAt=new Date().toISOString();persist1201()}}catch(e){ex.push('ERR '+(e&&e.message))}
+  return XSL1201={days:seen,short7:mx,xs:Object.assign({},xs),pool:np0,changed:ch,ex:ex,at:Date.now()}};
+setInterval(function(){try{if(!window.KGM_FULLDONE_1006A||document.hidden)return;window.kgmCrewShortScanR1207A(60)}catch(_){}},180000);
 /* 1201A 第七輪（使用者：「A and B，減少一點組員人數加入待命」）：組員池是需求的 3 倍（1022A 人力係數），約四成 45 天沒飛 →
    固定一批員編雜湊落在 CUT1201‰ 以內的引擎組員「離職」（從組員池拿掉；員工檔的人、已公布班表上的人、中停接手的人不動）。
    同一批人每次都一樣（員編雜湊）；之後需求變大要招人照舊招新員編。機型族不足的判斷用扣掉離職比例後的需求，不會把離職的又招回來。 */
@@ -60,8 +76,9 @@ function fix1201(pilots,cabin,byType){
   /* ② 機隊定案後：需求改變造成某機型族機師不足 → 還沒定案的機師從人多的機型族調過去；還不夠就招人 */
   var sht=0;
   if(rec){var cnt={},rk={};pilots.forEach(function(p){var f=p.fam||p.rating;cnt[f]=(cnt[f]||0)+1;var r=rk[f]=rk[f]||{CP:0,FO:0,CR:0};r[p.rank]=(r[p.rank]||0)+1});
-    var keepR=1-CUT/1000,def={},sur={};Object.keys(need).forEach(function(f){var w=Math.ceil((+((need[f]||{}).p)||0)*keepR),h=cnt[f]||0;if(w>h)def[f]=w-h});
-    Object.keys(cnt).forEach(function(f){var w=Math.ceil((+((need[f]||{}).p)||0)*keepR);if(cnt[f]>w)sur[f]=cnt[f]-w});
+    var keepR=1-CUT/1000,def={},sur={},XS=F.xs||{},wn=function(f){return Math.ceil((+((need[f]||{}).p)||0)*keepR)+(+XS[f]||0)};   /* 1207A：加上尖峰日實際缺的人（F.xs，kgmCrewShortScanR1207A 記的；沒缺過＝0，跟原本一樣） */
+    Object.keys(need).concat(Object.keys(XS)).forEach(function(f){var w=wn(f),h=cnt[f]||0;if(w>h)def[f]=w-h});
+    Object.keys(cnt).forEach(function(f){var w=wn(f);if(cnt[f]>w)sur[f]=cnt[f]-w});
     var dl=Object.keys(def).sort();
     if(dl.length){pilots.slice().sort(function(a,b){return H(a.empId+'|mv1201')-H(b.empId+'|mv1201')}).forEach(function(p){
       if(fz[p.empId]||!dl.length)return;var f0=p.fam||p.rating;if(!(sur[f0]>0))return;var f=dl[0];
