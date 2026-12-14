@@ -31,7 +31,9 @@
   function clk(m){m=((m%1440)+1440)%1440;return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2)}
   window.kgmCertTimesR1108B=function(f0,code,date){var fs=f0;
     try{var L=sortedFlights(f0.fr,f0.to,date)||[],hit=L.filter(function(x){return x&&x.code===code&&x.fr===f0.fr&&x.to===f0.to})[0];if(hit)fs=Object.assign({},f0,hit)
-      else if(window.kgmSeasonFlightR48){var sx=window.kgmSeasonFlightR48(f0,date);if(sx)fs=Object.assign({},f0,sx)}}catch(_){}
+      else if(window.kgmSeasonFlightR48){var sx=window.kgmSeasonFlightR48(f0,date);if(sx)fs=Object.assign({},f0,sx)}
+      /* 1207A：販售查詢已套人工改的時刻（st1201 tco，帶 timeChgR1207A）→ 表定時刻換回原本的；實際時刻照樣讀 flightOverrides */
+      if(hit&&hit.timeChgR1207A){var w7=String(hit.timeChgR1207A.was||'').split('-');if(w7[0]&&w7[1]){fs.dep=w7[0];fs.arr=w7[1];fs.dd=+hit.timeChgR1207A.dd0||0}}}catch(_){}
     var O=S.flightOverrides||{},ov={};try{ov=O[_ovKey(fs,date)]||O[code+'_'+date]||{}}catch(_){ov=O[code+'_'+date]||{}}
     var p=null;try{if(!ov.arr&&!fs.partner&&!fs.divertContR1101A&&window.kgmOpsPredR1026C){var depEp=(function(){try{if(typeof _utcOf==='function')return _utcOf(date,fs.dep,fs.fr)}catch(_){}var q=String(date).split('-');return Date.UTC(+q[0],+q[1]-1,+q[2])+(mn(fs.dep)-((typeof TZ!=='undefined'&&TZ[fs.fr]!=null)?TZ[fs.fr]:8)*60)*60000})();   /* 跟 fb20b utc20 同一算法 */var h=(depEp-Date.now())/36e5;
         if(date<=addDays(todayISO(),1)&&h>-30){var q=window.kgmOpsPredR1026C(fs,date);if(q&&q.estArr)p=q}}}catch(_){}

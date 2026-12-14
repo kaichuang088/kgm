@@ -336,7 +336,7 @@
       var F0=fr||r.fr,T0=to||r.to,dDD=+ov.depDD||0,dep=pad(ov.dep)||r.dep,d1=addD(date,dDD),t0=absM(d1,dep,F0),arr,dd,t1;
       if(ov.arr){arr=pad(ov.arr);dd=+ov.arrDD||0;t1=absM(addD(d1,dd),arr,T0)}else{var o0=absM(date,r.dep,F0),o1=absM(addD(date,+r.dd||0),r.arr,T0),blk=(+r.dur>0?+r.dur:(o1-o0));t1=t0+blk;var la=loc(t1,T0,d1);arr=la.hm;dd=la.dd}
       if(dep===r.dep&&arr===r.arr&&dd===(+r.dd||0)&&!dDD)return r;var m=t1-t0;
-      return Object.assign({},r,{dep:dep,arr:arr,dd:dd+dDD,dur:m,durStr:Math.floor(m/60)+'h '+(m%60)+'m',timeChgR1207A:{was:(r.dep||'')+'-'+(r.arr||''),depDD:dDD}})}catch(_){return r}}
+      return Object.assign({},r,{dep:dep,arr:arr,dd:dd+dDD,dur:m,durStr:Math.floor(m/60)+'h '+(m%60)+'m',timeChgR1207A:{was:(r.dep||'')+'-'+(r.arr||''),depDD:dDD,dd0:+r.dd||0}})}catch(_){return r}}
   window.kgmManTimeR1207A=function(r,date){return tco(r,r&&r.code,r&&r.fr,r&&r.to,date)};
   var SF1207=null,SFN1207=0;   /* 一定要是最外層（bt26 之後裝的話會把季節時刻蓋回去）→ 不是我的就再包一次（套兩次結果一樣） */
   function sfInstall1207(){var O=window.sortedFlights;if(typeof O!=='function'||O===SF1207||SFN1207>=12)return;SFN1207++;var w=function(fr,to,date){var r=O.apply(this,arguments);if(!date||!Array.isArray(r))return r;var ch=0;
