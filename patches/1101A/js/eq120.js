@@ -49,17 +49,23 @@
          落地 2 小時後起飛；到台北的時間落在 00:30–05:59 就延到 06:30 抵達。只加這一段，原有航班不動。 */
   function frOf(x){return x.fr||String(x.route||'').split('→')[0]}
   function toOf(x){return x.to||String(x.route||'').split('→')[1]}
-  function dn(d){return Math.round(Date.parse(d+'T00:00:00Z')/86400000)}
+  /* 1207A 第三輪：kgmStrandHealR1120A 機隊排完後每 10 秒跑一次、連跑 5 分鐘，每次把 196 架整年航段重算絕對時間（Date.parse＋時區）→ 每次卡主執行緒 2.7～3.4 秒（實測 30 次全部修 0 架）。
+     日期→日數、機場＋日期→時區、航段→起訖分鐘都記起來（航段的日期／時刻改了就重算）；機隊內容沒變（指紋相同）就不再整份重掃。結果跟原本一樣。 */
+  var DN7={},TZ7={},SP7=(typeof WeakMap==='function')?new WeakMap():null;
+  function dn(d){var v=DN7[d];if(v===undefined){v=DN7[d]=Math.round(Date.parse(d+'T00:00:00Z')/86400000)}return v}
   function mn(t){var q=/^(\d{1,2}):(\d{2})/.exec(String(t||''));return q?(+q[1])*60+(+q[2]):0}
-  function tz(ap,d){try{if(window.kgmTzAtR1026C){var v=window.kgmTzAtR1026C(ap,d);if(v!=null)return +v}}catch(_){}try{return +TZ[ap]||8}catch(_){return 8}}
+  function tz0(ap,d){try{if(window.kgmTzAtR1026C){var v=window.kgmTzAtR1026C(ap,d);if(v!=null)return +v}}catch(_){}try{return +TZ[ap]||8}catch(_){return 8}}
+  function tz(ap,d){var k=ap+'|'+d,v=TZ7[k];if(v===undefined)v=TZ7[k]=tz0(ap,d);return v}
   function abs(d,t,ap){return dn(d)*1440+mn(t)-tz(ap,d)*60}
-  function span(x){var a=abs(x.date,x.dep,frOf(x)),b=abs(x.date,x.arr,toOf(x))+(+x.dd||0)*1440;if(b<=a)b+=1440;return [a,b]}
+  function span(x){var k=SP7&&(x.date+'|'+x.dep+'|'+x.arr+'|'+(x.dd||0)+'|'+(x.fr||'')+'|'+(x.to||'')+'|'+(x.route||'')),c=SP7&&SP7.get(x);if(c&&c.k===k)return c.s;
+    var a=abs(x.date,x.dep,frOf(x)),b=abs(x.date,x.arr,toOf(x))+(+x.dd||0)*1440;if(b<=a)b+=1440;var r=[a,b];if(SP7)SP7.set(x,{k:k,s:r});return r}
   function legsOf(t){return ((S.tailAssign||{})[t]||[]).filter(function(x){return x&&x.date}).map(function(x){return {x:x,s:span(x)}}).sort(function(p,q){return p.s[0]-q.s[0]})}   /* 依絕對時間排（各站當地時刻字串不能直接比） */
   function loc(a,ap){var d0=new Date(a*60000).toISOString().slice(0,10),o=tz(ap,d0),x=new Date((a+o*60)*60000).toISOString();return {date:x.slice(0,10),time:x.slice(11,16),min:(+x.slice(11,13))*60+(+x.slice(14,16))}}
   function home(a){return a==='TPE'||a==='TSA'}
   function typeIdx(){var o={};Object.keys(typeof AC!=='undefined'?AC:{}).forEach(function(ty){try{(tailsFor(ty)||[]).forEach(function(t){o[t]=ty})}catch(_){}});return o}
+  var SHSIG7=null;function sig7(TA){var h=0,n=0;for(var t in TA){var L=TA[t]||[];n+=L.length;for(var i=0;i<L.length;i++){var x=L[i];if(!x)continue;var s=(x.date||'')+(x.code||'')+(x.dep||'');h=(h*31+t.length+i)|0;for(var j=0;j<s.length;j++)h=(h*31+s.charCodeAt(j))|0}}return n+':'+h}
   window.kgmStrandHealR1120A=function(){var out={fixed:0,list:[]};try{
-    var TA=S.tailAssign||{},end='0000';Object.keys(TA).forEach(function(t){(TA[t]||[]).forEach(function(x){if(x&&x.date&&x.date>end)end=x.date})});var lim=dn(end)-10,seq=0,TY=null;
+    var TA=S.tailAssign||{},sg7=sig7(TA),end='0000';if(SHSIG7&&SHSIG7.sig===sg7&&SHSIG7.ta===TA){out.skipR1207A=1;return out}   /* 1207A：機隊沒變＝上次掃過沒有卡住的，不再整份重掃 */Object.keys(TA).forEach(function(t){(TA[t]||[]).forEach(function(x){if(x&&x.date&&x.date>end)end=x.date})});var lim=dn(end)-10,seq=0,TY=null;
     Object.keys(TA).forEach(function(A){if((TA[A]||[]).some(function(q){return q&&q.strandR1120A}))return;   /* 已經修過的不再修（不然每 10 秒又加一次） */var LA=legsOf(A);
       for(var i=0;i<LA.length;i++){var x=LA[i].x,X=toOf(x);if(!X||home(X))continue;var arrA=LA[i].s[1];if(arrA/1440>lim)break;
         var nx=LA[i+1];if(nx&&nx.s[0]/1440<=lim)continue;   /* 排班範圍內之後還有下一段（例如多哈線一週後的回程）＝本來就排好在外站等，不動 */
@@ -76,6 +82,7 @@
         var f={date:a.date,code:'KX89'+String(90+(seq++%10)),route:X+'→TPE',fr:X,to:'TPE',dep:a.time,arr:b.time,dd:dn(b.date)-dn(a.date),positioningR830:true,noPax:true,auto:true,r72:1,strandR1120A:1};if(x.acft)f.acft=x.acft;
         TA[A].push(f);
         out.fixed++;out.list.push(A+' '+X+' '+a.date+' '+a.time+'→TPE'+(moves.length?'（範圍末 '+moves.length+' 段交給 '+moves.map(function(m){return m[1]}).join('、')+'）':''));break}});
+    if(!out.fixed)SHSIG7={sig:sg7,ta:TA};else SHSIG7=null;
     }catch(e){out.err=String(e&&e.message||e)}if(out.fixed||!window.KGM_STRAND_R1120A)window.KGM_STRAND_R1120A=out;return out};
   /* ── 閒置分散（L4「整個月備勤」）──
      夏季用到的同型機比冬季少，多出來的那架排班引擎會整季都放在同一架上（實測 B779 一架 03-28 到 11-17 都停台北）。
