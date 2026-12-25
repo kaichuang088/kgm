@@ -113,7 +113,14 @@
   function idleCover(tag,n){var go=function(){if(Date.now()-(window.KGM_LAST_INPUT_R1025B||0)<2000&&n<10){setTimeout(function(){idleCover(tag,n+1)},2500);return}cover(tag)};
     try{if(window.requestIdleCallback){requestIdleCallback(go,{timeout:8000});return}}catch(_){}setTimeout(go,0)}
   function legs(){var n=0,TA=S.tailAssign||{};for(var t in TA)n+=(TA[t]||[]).length;return n}   /* 拆機收尾有沒有讓航段變少（變少＝有班沒派到飛機）：數一次 196 架，幾乎不花時間 */
-  function cover(tag){try{if(!window.kgmCoverGapsR135)return;var t=performance.now(),r=window.kgmCoverGapsR135(true);(window.KGM_COVER120=window.KGM_COVER120||[]).push({tag:tag,fixed:(r&&r.fixed||[]).length,left:r&&r.left,ms:Math.round(performance.now()-t)})}catch(_){}}
+  /* 1207A 第三輪：補缺班要讀整年每天的航班清單（dayOf72，有快取）；機隊排完時與約 30 秒後快取都被清掉 → 那兩次一口氣重算 365 天、主執行緒卡 6.5 秒（tests/eqlag.js）。
+     先把每天的清單分小段算好（每段 40 毫秒內、中間讓出畫面），再補缺班（快取熱的時候約 0.45 秒）。 */
+  var WARM7=null;
+  function cover(tag){var sum=window.KGM_ROT_SUM_R72;if(!sum||!sum.start||!sum.days||!window.kgmDayOf72R1006A||typeof addDays!=='function'){cover0(tag);return}
+    if(WARM7){WARM7.tags.push(tag);return}var W=WARM7={tags:[tag]},i=0,N=sum.days,st=sum.start,td='';try{td=todayISO()}catch(_){}
+    (function step(){var t0=performance.now();while(i<N&&performance.now()-t0<40){var d=addDays(st,i++);if(!td||d>=td){try{window.kgmDayOf72R1006A(d)}catch(_){}}}
+      if(i<N){setTimeout(step,0);return}WARM7=null;cover0(W.tags.join('+'))})()}
+  function cover0(tag){try{if(!window.kgmCoverGapsR135)return;var t=performance.now(),r=window.kgmCoverGapsR135(true);(window.KGM_COVER120=window.KGM_COVER120||[]).push({tag:tag,fixed:(r&&r.fixed||[]).length,left:r&&r.left,ms:Math.round(performance.now()-t)})}catch(_){}}
   (function early(){try{var v=window.KGM_FULLDONE_1006A,d=Object.getOwnPropertyDescriptor(window,'KGM_FULLDONE_1006A');if(d&&(d.get||d.configurable===false))return;
     Object.defineProperty(window,'KGM_FULLDONE_1006A',{configurable:true,enumerable:true,get:function(){return v},set:function(x){v=x;if(x)setTimeout(function(){cover('fd+0')},0)}})}catch(_){}})();   /* 整年排班完成（設 FULLDONE）的當下補一次 */
   /* 整年排班之後另外排的拆機收尾（kgmFixSplitR929，1015A KGM_DEFER_SPLIT_R1015A，時間不固定）會把換季那天幾班搬掉 → 它做完馬上再補一次 */

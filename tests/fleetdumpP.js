@@ -1,0 +1,5 @@
+const {chromium}=require('playwright');const F=process.argv[2]||'/tmp/j/kgm.html',OUT=process.argv[3];
+(async()=>{const b=await chromium.launchPersistentContext(process.env.PROF||'/tmp/j/fdprof',{});const p=b.pages()[0]||await b.newPage();await p.route(/workers\.dev/,r=>r.abort());
+ await p.goto('file://'+F,{waitUntil:'domcontentloaded',timeout:300000});await p.waitForFunction(()=>window.KGM_FULLDONE_1006A,null,{timeout:250000}).catch(()=>{});await p.waitForTimeout(+(process.env.WAIT||150000));
+ const r=await p.evaluate(()=>{const T=todayISO(),E=addDays(T,8),o={};Object.keys(S.tailAssign).sort().forEach(t=>{o[t]=(S.tailAssign[t]||[]).filter(x=>x&&x.date>=T&&x.date<=E).map(x=>x.date.slice(5)+' '+x.code+' '+(x.fr||String(x.route||'').split('→')[0])+(x.positioningR830?'P':'')+(x.strandR1120A?'S':'')).sort()});return {o,boot:window.KGM_BOOT60_R1018A,fc:window.KGM_FC_R1118A,fd:String(window.KGM_FULLDONE_1006A).slice(0,60)}});
+ require('fs').writeFileSync(OUT,JSON.stringify(r));console.log('ok',JSON.stringify(r.boot),JSON.stringify(r.fc).slice(0,200));await b.close()})();
