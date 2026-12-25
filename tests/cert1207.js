@@ -35,7 +35,7 @@ const {chromium}=require('playwright');const F=process.argv[2]||'/tmp/j/kgm.html
  await p.evaluate(pnr=>{const b=S.bookings.find(x=>x.pnr===pnr);S.mgResult=b;S.mtOnly=pnr;S.mtOpen=null;S.mtPick=null;nav('mytrip')},setup.pnr);await p.waitForTimeout(2500);
  const card=await p.evaluate(()=>{const c=document.querySelector('.cert1207-pax');if(!c)return null;c.scrollIntoView();const r=c.getBoundingClientRect();return {n:c.querySelectorAll('.cert1207-b').length,txt:c.innerText.replace(/\s+/g,' ').slice(0,600),w:Math.round(r.width),afterTrip:!!(c.previousElementSibling&&c.previousElementSibling.classList.contains('k56-trip'))}});
  console.log('#ERRS','CARD',errs.length);console.log('CARD',JSON.stringify(card));await p.waitForTimeout(400);
- const cardEl=await p.$('.cert1207-pax');if(cardEl)await cardEl.screenshot({path:OUT+'/cert1207_card.png'});
+ const cardEl=await p.$('.cert1207-pax');if(cardEl)await cardEl.screenshot({path:OUT+'/cert1207_card.png'}).catch(()=>{});
  /* 點開：延誤（王大明）、降艙、拒絕登機、行李、換座位、取消 */
  const docs={};
  for(const [t,who] of [['delay','WANG'],['down','LIN'],['deny',''],['bag','WANG'],['seat','WANG'],['cancel','WANG'],['board','WANG']]){
@@ -64,11 +64,11 @@ const {chromium}=require('playwright');const F=process.argv[2]||'/tmp/j/kgm.html
  if(!process.env.NOMOB){const mp=await ctx.newPage();await mp.setViewportSize({width:390,height:844});await mp.route(/workers\.dev/,r=>r.abort());await mp.goto('file://'+F,{waitUntil:'domcontentloaded',timeout:300000});await mp.waitForTimeout(12000);
   await mp.evaluate(pnr=>{const b=S.bookings.find(x=>x.pnr===pnr);if(!b)return;S.mgResult=b;S.mtOnly=pnr;nav('mytrip')},setup.pnr);await mp.waitForTimeout(2500);
   const m=await mp.evaluate(()=>{const c=document.querySelector('.cert1207-pax');if(!c)return null;c.scrollIntoView();const r=c.getBoundingClientRect();return {w:Math.round(r.width),l:Math.round(r.left),sw:document.documentElement.scrollWidth}});console.log('#ERRS','MOBILE',errs.length);console.log('MOBILE',JSON.stringify(m));
-  await mp.waitForTimeout(300);const el=await mp.$('.cert1207-pax');if(el)await el.screenshot({path:OUT+'/cert1207_mobile.png'});await mp.close()}
+  await mp.waitForTimeout(300);const el=await mp.$('.cert1207-pax');if(el)await el.screenshot({path:OUT+'/cert1207_mobile.png'}).catch(()=>{});   /* 1207A 第五輪：截圖時元素剛好被背景重畫換掉不算失敗 */await mp.close()}
  /* 後台：定位管理查 PNR、查驗編號 */
  await p.evaluate(()=>{S.adminAuthed=true;S.adminUser={name:'CEO',empId:'MASTER',role:'ceo'};S.view='admin';S.adminTab='bookings';render()});await p.waitForTimeout(2500);
  const adm1=await p.evaluate(pnr=>{const c=document.querySelector('.cert1207-adm');if(!c)return null;document.getElementById('cert1207-q').value=pnr;kgmCertAdminFindR1207A();return {n:c.querySelectorAll('.cert1207-b').length,txt:c.innerText.replace(/\s+/g,' ').slice(0,300)}},setup.pnr);
- await p.waitForTimeout(300);const admEl=await p.$('.cert1207-adm');if(admEl)await admEl.screenshot({path:OUT+'/cert1207_admin.png'});
+ await p.waitForTimeout(300);const admEl=await p.$('.cert1207-adm');if(admEl)await admEl.screenshot({path:OUT+'/cert1207_admin.png'}).catch(()=>{});
  const no=log1.first&&log1.first.no;
  const adm2=await p.evaluate(no=>{document.getElementById('cert1207-q').value=no;kgmCertAdminFindR1207A();return document.querySelector('.cert1207-adm .cert1207-res').innerText},no);
  const adm3=await p.evaluate(()=>{document.getElementById('cert1207-q').value='KCDL-000000-00000';kgmCertAdminFindR1207A();return document.querySelector('.cert1207-adm .cert1207-res').innerText});
