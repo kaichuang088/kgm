@@ -93,6 +93,7 @@
 - 查到、沒改（舊版也有）：
   · 全新瀏覽器開頁後機隊還會被背景程式改（例如 1004A 開頁 130 秒的 `kgmFixSplitR929`、補缺班），改到已算好的日子就整份組員班表作廢重算；新版算得快、被作廢的天數比較多。同一瀏覽器重新整理（機隊沿用）不會發生。
   · 剩下的時間大多在 DH 調位查座位庫存（`cabinInventory54`／`kgmDhSlotR1007A`，訂位系統共用）與組員存檔（算到一半每 5 天存一次 IndexedDB，每次 0.5～1.2 秒）。
-- 第五輪關卡（/tmp/j/kgm1207e.html，**沒有 deploy**，使用者：「先不要deploy」）：syn 248/0、241；vfy1 24/24、vfy2d 8/8 兩次、vfy3／vfy4 8/8、vfy5d 4/6（Z2 測已拿掉的入口、AA1 促銷過期，前幾輪查過）、vfy6 55/55；reg2 0 新增、view／page errors 0；t_crewrule 0/0/0；t_sched922 ready 41、maxLatency 1,473 ms；
+- 第五輪關卡（/tmp/j/kgm1207e.html；使用者先說「先不要deploy」，看完報告後按「Deploy to Netlify」）：syn 248/0、241；vfy1 24/24、vfy2d 8/8 兩次、vfy3／vfy4 8/8、vfy5d 4/6（Z2 測已拿掉的入口、AA1 促銷過期，前幾輪查過）、vfy6 55/55；reg2 0 新增、view／page errors 0；t_crewrule 0/0/0；t_sched922 ready 41、maxLatency 1,473 ms；
   stop1201b／c／d 過；t_fl1 0／0；tz8 0；t_admlag 正常；lag late >500 ms 2 次；cert1207 全過（測試的元素截圖改成截不到不中斷：背景重畫剛好換掉元素時 Playwright 會丟錯誤、整支中斷，跟網站無關）；bugsweep 36 分頁 0 錯；ai9t 過；
   跨分頁 bklost2／bkdel／sync14（6 步）／race14 全過；寄信 全新開頁 0、重新整理 0（878 筆 DH）、真實訂位照送；比對模式 17 天 34,304 次挑人 0 不同；同一瀏覽器重新整理：機隊 hit、組員班表 ok（31 秒 60 天）。
+- Netlify：deploy 6b2ec3c3bc6500fd140d6347（ready、production，index.html＋admin/index.html 兩頁更新）。
