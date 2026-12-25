@@ -4,7 +4,7 @@ const {chromium}=require('playwright');const F=process.argv[2]||'/tmp/j/kgm.html
  const errs=[];p.on('pageerror',e=>{if(!/寄信服務/.test(e.message))errs.push(e.message.slice(0,150))});p.on('dialog',d=>d.accept());
  await p.goto('file://'+F,{waitUntil:'domcontentloaded',timeout:300000});
  await p.waitForFunction(()=>window.KGM_FULLDONE_1006A,null,{timeout:200000}).catch(()=>{});
- const D=await p.evaluate(()=>addDays(todayISO(),3));
+ const D=await p.evaluate(()=>{for(let i=3;i<12;i++){const d=addDays(todayISO(),i);if((sortedFlights('BOS','TPE',d)||[]).some(f=>/^KX\d+$/.test(f.code)))return d}return addDays(todayISO(),3)});   /* 1207A：找 KX40 有飛的日子（原本寫死 +3 天，碰到不飛的日子就找不到） */
  await p.evaluate(D=>{S.adminAuthed=true;S.adminUser={name:'CEO',empId:'MASTER',role:'ceo'};S.view='admin';S.adminTab='status';S.adSearchFr='BOS';S.adSearchTo='TPE';S.adSearchDate=D;S.adEditKey='';render()},D);
  await p.waitForTimeout(1500);await p.evaluate(()=>document.querySelector('button[onclick^="S.adEditKey="]').click());await p.waitForTimeout(1500);
  await p.evaluate(()=>{const e=document.getElementById('adStopAp');e.value='KIX';e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForTimeout(1000);
