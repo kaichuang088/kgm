@@ -96,9 +96,10 @@
       segs.forEach(function(s){if(!s||!s.date||s.date<=T()||s.date>it.exp)return;if(s.key!=='out'&&s.key!=='inb')return;if(it.route&&[s.fr,s.to].sort().join('-')!==it.route)return;
         var cur=cabOf((b.segmentFare0826A||{})[s.key]||(s.key==='out'?b.outC:b.inbC)),f=null;try{f=[].concat(FLIGHTS,S.customFlights||[]).filter(function(x){return x&&x.code===s.code&&x.fr===s.fr&&x.to===s.to})[0]}catch(_){}if(!f)return;
         var nx=null,left=0,i0=ORD.indexOf(cur);for(var i=i0+1;i<ORD.length-1&&!nx;i++){var iv=null;try{iv=window.kgmCabInvR1103A(Object.assign({},f,{date:s.date}),s.date,ORD[i])}catch(_){}if(iv&&(+iv.capacity||+iv.total||(iv.seats&&iv.seats.length))){nx=ORD[i];left=Math.max(0,+iv.left||0)}}
-        var pax=Math.max(1,(b.paxList||[]).length);out.push({b:b,s:s,cur:cur,nx:nx,ok:!!nx&&left>=pax,left:left,pax:pax})})});return out}
+        var pax=Math.max(1,(b.paxList||[]).length),fc=(b.segmentFare0826A||{})[s.key]||(s.key==='out'?b.outC:b.inbC),el=!b.staff&&eligFam7(fc);   /* 1207A：升等券跟里程升等同一條——限超值／豪華方案 */
+        out.push({b:b,s:s,cur:cur,nx:nx,ok:el&&!!nx&&left>=pax,left:left,pax:pax,el:el,fc:fc})})});return out}
   window.kgmUpgUseR1103A=function(id,pnr,key){var u=me();if(!u)return;var it=inv(u.id).filter(function(x){return x.id===id})[0];if(!it||it.used)return;
-    var c=upSegs(u,it).filter(function(x){return x.b.pnr===pnr&&x.s.key===key})[0];if(!c||!c.ok){alert(z()?'這個航段的上一個艙等目前沒有足夠空位。':'No seats in the next cabin.');return}
+    var c=upSegs(u,it).filter(function(x){return x.b.pnr===pnr&&x.s.key===key})[0];if(!c||!c.ok){alert(c&&!c.el?(z()?'升等券限超值或豪華方案使用，這個航段是基本方案（或酬賓、團體、員工票）。':'Vouchers apply to Value and Deluxe fares only.'):(z()?'這個航段的上一個艙等目前沒有足夠空位。':'No seats in the next cabin.'));return}
     var cz={Premium:'豪華經濟艙',Business:'商務艙',First:'頭等艙'};
     if(!confirm((z()?'使用升等券：'+c.s.code+' '+c.s.date+' '+c.s.fr+'→'+c.s.to+' 升至 '+(cz[c.nx]||c.nx)+'（同訂位 '+c.pax+' 位）？':'Use voucher?')))return;
     var W=window.KGM_BD_WIN_R1103A||{},nc=W[c.nx];if(!nc){alert('fare');return}
@@ -135,7 +136,7 @@
   function invPage(){var u=me();if(!u)return '<main class="k31b"><p>'+(z()?'請先登入。':'Please log in.')+'</p></main>';sync(u);var I=inv(u.id),vou=I.filter(function(x){return x.type==='upg'||x.type==='lounge'}),packs=I.filter(function(x){return (x.type==='pack'||x.type==='grand')&&!x.opened});
     var air=((S.vouchersR1101A||[]).filter(function(v){var b=(S.bookings||[]).filter(function(x){return x&&x.pnr===v.pnr})[0];return v&&((b&&b.userId===u.id)||v.userId===u.id)}));
     var card=function(x){var dead=x.exp<T(),st=x.used?(z()?'已使用 ':'Used ')+(x.usedOn||''):(dead?(z()?'已過期':'Expired'):(z()?'有效至 ':'Valid to ')+x.exp);var body='';
-      if(x.type==='upg'&&!x.used&&!dead){var c=upSegs(u,x);body=c.length?'<div class="k31w-use">'+c.map(function(q){return '<button '+(q.ok?'':'disabled ')+'onclick="kgmUpgUseR1103A(\''+A(x.id)+'\',\''+A(q.b.pnr)+'\',\''+A(q.s.key)+'\')">'+E(q.s.code+' '+q.s.date.slice(5)+' '+q.s.fr+'→'+q.s.to)+' · '+(q.nx?(q.ok?(z()?'升至 ':'to ')+q.nx:(z()?'上一艙沒有空位':'no seats')):(z()?'已是最高艙':'top cabin'))+'</button>'}).join('')+'</div>':'<p>'+(z()?'目前沒有'+(x.route?'這條航線':'')+'即將出發的訂位可以使用。':'No eligible booking.')+'</p>'}
+      if(x.type==='upg'&&!x.used&&!dead){var c=upSegs(u,x);body=c.length?'<div class="k31w-use">'+c.map(function(q){return '<button '+(q.ok?'':'disabled ')+'onclick="kgmUpgUseR1103A(\''+A(x.id)+'\',\''+A(q.b.pnr)+'\',\''+A(q.s.key)+'\')">'+E(q.s.code+' '+q.s.date.slice(5)+' '+q.s.fr+'→'+q.s.to)+' · '+(!q.el?(z()?'基本方案不適用（限超值／豪華）':'Value/Deluxe only'):(q.nx?(q.ok?(z()?'升至 '+(CZ7[q.nx]||q.nx):'to '+q.nx):(z()?'上一艙沒有空位':'no seats')):(z()?'已是最高艙':'top cabin')))+'</button>'}).join('')+'</div>':'<p>'+(z()?'目前沒有'+(x.route?'這條航線':'')+'即將出發的訂位可以使用。':'No eligible booking.')+'</p>'}
       if(x.type==='lounge'&&!x.used&&!dead)body='<p>'+(z()?'桃園機場出發時，櫃檯報到會自動印出貴賓室邀請卡'+(x.guest?'（可攜同行 1 位）':'')+'。':'Printed at TPE check-in.')+'</p>';
       return '<article class="k31w-c '+x.type+(x.used||dead?' off':'')+'"><div class="k31w-art"><small>'+(x.type==='upg'?'UPGRADE VOUCHER':'LOUNGE PASS')+'</small><b>'+E(itemTxt(x))+'</b><span>'+E(x.id)+'</span></div><div class="k31w-b"><em>'+E(st)+'</em>'+body+'</div></article>'};
     return '<main class="k31b"><header class="k31b-h"><div><small>KGM EXPLORER · WALLET</small><h1>'+(z()?'我的票夾':'My wallet')+'</h1><p>'+(z()?'驚喜包、升等券、貴賓室券與機場抵用券。':'Packs, vouchers and lounge passes.')+'</p></div></header>'
@@ -167,6 +168,77 @@
   function hookTp(){var O=window.kgmTpPanelR1103A;if(typeof O!=='function'||O.__bd31)return;var w=function(u){var h=O.apply(this,arguments);try{sync(u);h=h.replace(/<\/div>$/,window.kgmBadgeStripR1103A(u)+'</div>')}catch(_){}return h};w.__bd31=1;window.kgmTpPanelR1103A=w}
   function hook(){var r0=window.render;if(typeof r0==='function'&&!r0.__bd31){var w=function(){var r=r0.apply(this,arguments);paint();return r};try{Object.keys(r0).forEach(function(k){if(!(k in w))w[k]=r0[k]})}catch(_){}w.__bd31=1;window.render=w;try{render=w}catch(_){}}hookTp()}
   hook();setTimeout(hook,0);setTimeout(hook,3000);
+  /* ══ 1207A 第六輪：升等券（使用者：「驚喜包開到升等卷訂購時要寫可免費升等再訂購中間或高等方案要標注是升等卷 現在里程升等那裡也沒有升等卷」）══
+     適用跟里程升等同一條：超值／豪華方案（基本、酬賓、團體、員工票不適用）；升一個艙等、不扣里程，看上一艙空位。
+     ① 訂票頁：會員有可用的升等券 → 選擇航班頁上方一行說明，超值／豪華的票價方案卡標「可用升等券」；確認頁說明選的方案能不能用
+     ② 里程升等頁：里程來源視窗多一個「升等券」選項；頁面加「用升等券免費升等」區塊（按了走原本的 kgmUpgUseR1103A）
+     ③ 票夾：基本方案的航段照列但不能按，寫原因 */
+  var CZ7={Economy:'經濟艙',Premium:'豪華經濟艙',Business:'商務艙',First:'頭等艙',Resident:'Residence'};
+  function famOf7(code){try{var f=FARES[code];return (f&&(f.familyR48||f.family))||''}catch(_){return ''}}
+  function eligFam7(code){try{var f=FARES[code];if(!f||f.groupPlanR1026C)return false;var m=famOf7(code);return m==='Value'||m==='Deluxe'}catch(_){return false}}
+  function famZh7(code){var m=famOf7(code);return z()?({Basic:'基本',Value:'超值',Deluxe:'豪華'}[m]||m||'—'):(m||'—')}
+  function liveVou7(u,fr,to){if(!u)return [];return inv(u.id).filter(function(x){return x&&x.type==='upg'&&!x.used&&String(x.exp||'')>=T()&&(!x.route||!fr||!to||[fr,to].sort().join('-')===x.route)})}
+  window.kgmUpgVouchersR1207A=function(fr,to){return liveVou7(me(),fr,to)};
+  window.kgmUpgEligFareR1207A=eligFam7;
+  /* 同一個航段只列一次：先用指定航線的券（不限航線的留著別處用） */
+  function segRows7(u){var V=liveVou7(u),by={},order=[];V.slice().sort(function(a,b){return (a.route?0:1)-(b.route?0:1)||String(a.exp).localeCompare(String(b.exp))}).forEach(function(x){upSegs(u,x).forEach(function(q){var k=q.b.pnr+'|'+q.s.key;if(!by[k]){by[k]={q:q,x:x,n:0};order.push(k)}by[k].n++;if(!by[k].q.ok&&q.ok){by[k].q=q;by[k].x=x}})});return order.map(function(k){return by[k]})}
+  function vouSec7(){var u=me();if(!u)return '';var V=liveVou7(u);if(!V.length)return '';var R=segRows7(u);
+    var list=R.length?R.map(function(r){var q=r.q,why=!q.el?(z()?'基本方案不適用（限超值／豪華）':'Value / Deluxe fares only'):(!q.nx?(z()?'已是最高艙等':'Already top cabin'):(!q.ok?(z()?'上一艙等目前沒有足夠空位':'Not enough seats in the next cabin'):''));
+        return '<div class="k7u-row'+(q.ok?'':' off')+'"><div class="k7u-f"><b>'+E(q.s.code)+'</b><span>'+E(q.s.fr+' → '+q.s.to)+' · '+E(q.s.date)+'</span><small>PNR '+E(q.b.pnr)+' · '+E(famZh7(q.fc))+(z()?'方案 · ':' · ')+E(z()?(CZ7[q.cur]||q.cur):q.cur)+'</small></div>'
+          +(q.ok?'<button class="btn btn-sm k7u-go" onclick="kgmUpgUseR1103A(\''+A(r.x.id)+'\',\''+A(q.b.pnr)+'\',\''+A(q.s.key)+'\')">'+(z()?'免費升至'+(CZ7[q.nx]||q.nx):'Free upgrade to '+q.nx)+'</button>':'<em>'+why+'</em>')+'</div>'}).join('')
+      :'<p class="k7u-n">'+(z()?'目前沒有即將出發、可以使用升等券的訂位。':'No upcoming booking can use a voucher.')+'</p>';
+    var routes=V.filter(function(x){return x.route}).map(function(x){return x.route.replace('-','–')});
+    return '<section class="k7u" id="k7u-vou"><div class="k7u-h"><div class="k7u-t"><small>UPGRADE VOUCHER · '+(z()?'升等券':'VOUCHER')+'</small><h2>'+(z()?'用升等券免費升等':'Upgrade with a voucher')+'</h2></div><span class="k7u-cnt"><b>'+V.length+'</b>'+(z()?' 張可用':' available')+'</span></div><p class="k7u-d">'
+      +(z()?'驚喜包開到的升等券：<b>超值或豪華方案</b>的航段可以免費升一個艙等，<b>不扣里程</b>（看上一艙等的空位）。'+(routes.length?'指定航線的券只能用在該航線（'+E(routes.join('、'))+'）。':''):'Surprise-pack vouchers upgrade a Value or Deluxe segment by one cabin for free, no miles.')
+      +'</p>'+list+'</section>'}
+  /* 找 <div class="upgrade-shell0814"> 的結尾 */
+  function shellEnd7(h){var i=h.indexOf('<div class="upgrade-shell0814">');if(i<0)return -1;var d=0,re=/<div\b|<\/div>/g,m;re.lastIndex=i;while((m=re.exec(h))){if(m[0]==='</div>'){d--;if(d===0)return m.index}else d++}return -1}
+  window.kgmUpgVouPickR1207A=function(){S.upgVouR1207A=1;try{render()}catch(_){}setTimeout(function(){var e=document.getElementById('k7u-vou');if(e)e.scrollIntoView({block:'start',behavior:'smooth'})},60)};
+  function hookUpg7(){var O=window.upgradeView;if(typeof O!=='function'||O.__k7u)return false;
+    var w=function(){var h=String(O.apply(this,arguments));try{if(!S.user||S.upgradeSuccess0813||S.upgradePick0813)return h;var u=me(),V=liveVou7(u);if(!V.length)return h;
+        if(h.indexOf('r5-mile-dialog')>=0){
+          if(S.upgVouR1207A){var pk='';try{pk=window.kgmMileageSourcePrompt0812A('upgrade')}catch(_){}if(pk&&h.indexOf(pk)>=0)h=h.replace(pk,'')}
+          else h=h.replace('</small></button></div></section></div>','</small></button><button class="k7u-src" onclick="kgmUpgVouPickR1207A()"><b>'+(z()?'升等券':'Upgrade voucher')+'</b><span>'+V.length+(z()?' 張':'')+'</span><small>'+(z()?'驚喜包開到的券・超值／豪華方案免費升一艙，不扣里程':'Free one-cabin upgrade on Value / Deluxe fares')+'</small></button></div></section></div>')}
+        var e=shellEnd7(h),sec=vouSec7();if(sec){if(e>=0)h=h.slice(0,e)+sec+h.slice(e);else h+=sec}}catch(er){try{console.warn('k7u',er)}catch(_){}}return h};
+    try{Object.keys(O).forEach(function(k){if(!(k in w))w[k]=O[k]})}catch(_){}w.__k7u=1;window.upgradeView=w;try{upgradeView=w}catch(_){}return true}
+  if(!hookUpg7()){var nU7=0,tU7=setInterval(function(){if(hookUpg7()||++nU7>60)clearInterval(tU7)},500)}
+  setTimeout(hookUpg7,3000);setTimeout(hookUpg7,12000);
+  /* 訂票頁：說明列＋票價方案卡標示（每次重畫後補上；卡片是重畫產生的，不存狀態） */
+  var BANOFF7=false;   /* 按 × 之後這次瀏覽不再出現（重新整理才會再出現） */
+  window.kgmUpgBanOffR1207A=function(){BANOFF7=true;[].slice.call(document.querySelectorAll('.k7u-ban')).forEach(function(n){n.remove()})};
+  function deco7(){try{if(S.view!=='upgrade')S.upgVouR1207A=0;var app=document.getElementById('app');if(!app)return;
+      var all=[].slice.call(document.querySelectorAll('.k7u-ban'));all.forEach(function(n,i){if(i>0||!app.contains(n)||!n.closest('.booking-content'))n.remove()});   /* 永遠最多一條，而且只在訂位內容區裡 */
+      if(S.view!=='booking'||!S.user)return;var s=S.search||{},ph=String(S.phase||''),V=liveVou7(me(),s.fr,s.to);
+      var old=app.querySelector('.booking-content .k7u-ban');if(!V.length||BANOFF7){if(old)old.remove();if(!V.length)return}
+      [].slice.call(app.querySelectorAll('article.k929-fare:not([data-k7u])')).forEach(function(a){a.setAttribute('data-k7u','1');if(a.classList.contains('sold'))return;var bt=a.querySelector('[onclick*="pickFare"]'),m=bt&&/pickFare\('[^']*',\s*\d+,\s*'([^']+)'/.exec(bt.getAttribute('onclick')||'');if(!m||!eligFam7(m[1]))return;
+        var t=document.createElement('div');t.className='k7u-tag';t.textContent=z()?'可用升等券・免費升一艙':'Upgrade voucher eligible';var hd=a.querySelector('.k929-hd');(hd||a).appendChild(t)});
+      var txt='';
+      if(/^sel_/.test(ph)||ph==='out'||ph==='search')txt=z()?'你有 <b>'+V.length+' 張升等券</b>（驚喜包）：訂<b>超值或豪華方案</b>，完成訂位後可以在「無限萬里遊 → 里程升等」或「我的票夾」<b>免費升一個艙等</b>，不扣里程；基本方案不適用。':'You have '+V.length+' upgrade voucher(s): book a Value or Deluxe fare to upgrade one cabin for free after booking.';
+      else if(ph==='confirm'||ph==='pax'){var cs=[S.outC,S.inbC].filter(Boolean),ok=cs.filter(eligFam7);txt=!cs.length?'':(ok.length?(z()?'這次選的'+(ok.length<cs.length?'部分航段是':'是')+'<b>'+E(famZh7(ok[0]))+'方案</b>：可以使用升等券（你有 '+V.length+' 張）<b>免費升一個艙等</b>，完成訂位後到「無限萬里遊 → 里程升等」使用。':'This fare can use an upgrade voucher after booking.'):(z()?'這次選的是<b>基本方案</b>，不能使用升等券（限超值／豪華方案）。':'Basic fares cannot use upgrade vouchers.'))}
+      if(!txt||BANOFF7){if(old)old.remove();return}
+      var inner='<span>🎟</span><p>'+txt+'</p><button type="button" class="k7u-x" aria-label="'+(z()?'關閉':'Close')+'" onclick="kgmUpgBanOffR1207A()">×</button>';
+      if(old){if(old.getAttribute('data-t')!==txt){old.innerHTML=inner;old.setAttribute('data-t',txt)}return}
+      var bn=document.createElement('div');bn.className='k7u-ban';bn.setAttribute('data-t',txt);bn.innerHTML=inner;
+      var anc=app.querySelector('.fe118-selbar'),bc=app.querySelector('.booking-content'),h1=bc&&bc.querySelector('main.kgm-confirm h1');   /* 只放在訂位內容區裡（選擇航班：搜尋摘要下面；確認頁：標題下面；其他：內容區最上面） */
+      if(anc&&anc.parentNode)anc.parentNode.insertBefore(bn,anc.nextSibling);else if(h1&&h1.parentElement&&h1.parentElement.parentNode)h1.parentElement.parentNode.insertBefore(bn,h1.parentElement.nextSibling);else if(bc)bc.insertBefore(bn,bc.firstChild);else return;
+    }catch(er){try{console.warn('k7u deco',er)}catch(_){}}}
+  window.kgmUpgDecoR1207A=deco7;
+  function hookR7(){var r0=window.render;if(typeof r0!=='function'||r0.__k7u)return false;var w=function(){var r=r0.apply(this,arguments);deco7();return r};try{Object.keys(r0).forEach(function(k){if(!(k in w))w[k]=r0[k]})}catch(_){}w.__k7u=1;window.render=w;try{render=w}catch(_){}return true}
+  hookR7();setTimeout(hookR7,0);setTimeout(hookR7,3000);setInterval(deco7,1500);
+  try{var cs7=document.createElement('style');cs7.id='k7u-css';cs7.textContent=
+    '.k7u{margin:18px 0;padding:18px 20px;border:1px solid #E4D7B4;border-radius:16px;background:linear-gradient(180deg,#FFFDF7,#FBF6E9);scroll-margin-top:96px}'
+    +'.k7u-h{display:flex;justify-content:space-between;gap:12px;align-items:center}.k7u-t small{display:block;font-size:11px;letter-spacing:.14em;color:#9A7A2E;font-weight:800}.k7u-t h2{margin:4px 0 0;font-family:Georgia,serif;font-size:22px;line-height:1.25;color:#0B3D2E}'
+    +'.k7u-d{margin:8px 0 12px;font-size:13px;line-height:1.65;color:#4B5A53}'
+    +'.k7u-cnt{flex:none;display:inline-flex;align-items:baseline;gap:4px;padding:5px 12px;border-radius:999px;background:#0B3D2E;color:#F3E3B5;font-size:12px;font-weight:700;white-space:nowrap}.k7u-cnt b{font-size:15px}'
+    +'.k7u-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin-top:8px;border:1px solid #EAE2CC;border-radius:12px;background:#fff}.k7u-row.off{opacity:.72}'
+    +'.k7u-f{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.k7u-f b{font-size:15px;color:#0B3D2E}.k7u-f span{font-size:13px;color:#33433C}.k7u-f small{flex-basis:100%;font-size:12px;color:#7A857F}'
+    +'.k7u-row em{font-style:normal;font-size:12px;color:#8A6D2B;text-align:right}.k7u-go{background:#0B3D2E!important;color:#fff!important;border-color:#0B3D2E!important;white-space:nowrap}.k7u-n{font-size:13px;color:#6A7A72;margin:6px 0 0}'
+    +'.k7u-src{grid-column:1/-1;border-color:#D9C48A!important;background:#FFFBEF!important}.k7u-src span{color:#9A7A2E!important}'
+    +'.k7u-tag{margin-top:6px;display:inline-block;padding:3px 8px;border-radius:999px;background:#FFF4D6;border:1px solid #E7CF8C;color:#7A5B14;font-size:11px;font-weight:800;letter-spacing:.02em}'
+    +'.k7u-ban{display:flex;gap:10px;align-items:flex-start;margin:14px auto;max-width:1244px;padding:12px 12px 12px 16px;border:1px solid #E7CF8C;border-radius:14px;background:#FFFBEF;color:#4B3B12;font-size:13.5px;line-height:1.6}.k7u-ban span{font-size:18px;line-height:1.3}.k7u-ban p{margin:0;flex:1}'
+    +'.k7u-x{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:#9A7A2E;font-size:18px;line-height:1;cursor:pointer}.k7u-x:hover{background:#F3E7C4}'
+    +'@media(max-width:640px){.k7u{padding:16px}.k7u-t h2{font-size:19px}.k7u-cnt{padding:4px 10px}.k7u-row{flex-direction:column;align-items:stretch;gap:10px;padding:12px}.k7u-row em{text-align:left}.k7u-go{width:100%;min-height:40px}.k7u-ban{margin:10px 12px}}';
+    (document.head||document.documentElement).appendChild(cs7)}catch(_){}
   setInterval(function(){try{if(S.user&&S.view!=='admin'&&sync().length&&/badge31|inv31|profile/.test(S.view))render()}catch(_){}},60000);
   /* ── 後台競標管理：頂部總覽＋分類切換＋規則收合；每組預設收起 ── */
   window.kgmAucToggleR1103A=function(k){S._aucColR1022A=S._aucColR1022A||{};var cur=(k in S._aucColR1022A)?!!S._aucColR1022A[k]:true;S._aucColR1022A[k]=!cur;try{render()}catch(_){}};
