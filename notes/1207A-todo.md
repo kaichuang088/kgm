@@ -178,7 +178,7 @@
   vfy6 55/55（中間版兩次 H31 動畫失敗——上一輪交付檔 m 今天 3 次也失敗 1 次，測試在重畫後 20 毫秒取樣）；t_fl1 gap／overlap／missing 0；tz8 missing 0；t_crewrule 0／0／0；
   fleetdumpP 同一瀏覽器連開 3 次 196 架 0 不同（第 2、3 次整年沿用 hit）；reg2 82／82 跟第九輪集合完全相同、view／page errors 0。沒跑：t_sched922、t_admlag、bugsweep。
 - ☐ **時刻表 PDF 松山機型欄還沒改**（仍寫 B78X）：底稿（1201A 交付的時刻表 PDF）不在這個容器，要使用者再傳一次。
-- artifact：https://claude.ai/artifact/UaA8cKvAWDBnPMoStiYt3U （slug df47ea5f-e9f2-4a78-b3ad-5e446461c343，只有使用者本人看得到；網址結尾加 `#admin`＝後台）。
+- artifact：https://claude.ai/artifact/UaA8cKvAWDBnPMoStiYt3U （slug df47ea5f-e9f2-4a78-b3ad-5e446461c343，artifact 名稱改成「KGM Airways · 0101A」（使用者要求；網站內部版號仍是 1207A），只有使用者本人看得到；網址結尾加 `#admin`＝後台）。
   artifact 框架不允許 alert／confirm／prompt（confirm 一律回 false → 所有「確定要…嗎？」之後的動作都不會做）→ ml1207.js 加只在 artifact 生效的替代（`window.claude` 存在時）：alert＝右下角提示、confirm＝繼續並提示原本的問題、prompt＝預設值；前台／後台用網址 `#admin` 切（同一個 artifact 才共用瀏覽器資料）。
   在 artifact 裡不能用的：寄信與 AI（外部網址全擋）、下載（PDF、備份檔）、列印、開新視窗（資料搬家「搬到線上版」）；資料存在使用者自己的瀏覽器、跟 Netlify／本機檔案的資料不互通（可用「從備份檔匯入」搬進去）。
 - Netlify：**沒有部署**。線上版上次 deploy 含 1 條 redirect＋1 條 header 規則（netlify.toml），內容不在 repo 也讀不到（這個環境擋 netlify.app）；整站上傳會把它們刪掉 → 等使用者提供 netlify.toml 或同意重寫後再部署（部署資料夾：split.js 拆成 index.html＋admin/index.html）。
