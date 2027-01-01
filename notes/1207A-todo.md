@@ -182,3 +182,10 @@
   artifact 框架不允許 alert／confirm／prompt（confirm 一律回 false → 所有「確定要…嗎？」之後的動作都不會做）→ ml1207.js 加只在 artifact 生效的替代（`window.claude` 存在時）：alert＝右下角提示、confirm＝繼續並提示原本的問題、prompt＝預設值；前台／後台用網址 `#admin` 切（同一個 artifact 才共用瀏覽器資料）。
   在 artifact 裡不能用的：寄信與 AI（外部網址全擋）、下載（PDF、備份檔）、列印、開新視窗（資料搬家「搬到線上版」）；資料存在使用者自己的瀏覽器、跟 Netlify／本機檔案的資料不互通（可用「從備份檔匯入」搬進去）。
 - Netlify：**沒有部署**。線上版上次 deploy 含 1 條 redirect＋1 條 header 規則（netlify.toml），內容不在 repo 也讀不到（這個環境擋 netlify.app）；整站上傳會把它們刪掉 → 等使用者提供 netlify.toml 或同意重寫後再部署（部署資料夾：split.js 拆成 index.html＋admin/index.html）。
+
+## 0101A（使用者：「artifact can you name it as 0101A」→「內部版號改 0101A」）
+- ☑ 版號 1207A → 0101A（`p_h_ver.js`／`p_h_ver2.js`，166 處：`'0101A'` 164＋標題 2）。程式內容跟第十輪最後版 kgm1207p 相同：把 0101A 換回 1207A 後逐位元一樣；內部標記 R1207A、瀏覽器資料欄位名稱不改。
+- 實測：syn 248/0、241 層；vfy1 23/24（A1 版號「KGM Airways · 0101A」通過；C2 同前幾輪）；同一個瀏覽器先開 1207A、再開 0101A 兩次：訂位 21 筆、會員數相同、整年機隊排完、0 個頁面錯誤。
+  其他關卡沒有重跑（程式相同，沿用第十輪結果）。
+- artifact 改名「KGM Airways · 0101A」並換成 0101A 版（同一個網址）。交付檔 KGM_0101A_front.html／KGM_0101A_admin.html。
+- Netlify 仍沒部署（netlify.toml 問題見第十輪）。時刻表 PDF 仍沒改松山機型。
