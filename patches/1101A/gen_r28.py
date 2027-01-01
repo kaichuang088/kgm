@@ -754,7 +754,7 @@ RW('pet38 panel',"+seatMap7(f,date,m)+'</section></div>'","+seatMap7(f,date,m)+(
 RW('g38 ap pay note',"(z()?'（10%）；尾款 ':'; balance ')+'<b>'+M(tot-dep,cur)+'</b>'+(z()?' 最晚 '+du.balance+' 前付清，付款連結訂位後立即寄出。':' due '+du.balance))","(z()?'（10%）；尾款 ':'; balance ')+'<b>'+M(tot-dep,cur)+'</b>'+(z()?' 於 '+du.balance+' 自動扣款（可選另一張卡，見下方）；也可以提前用付款連結付清。':' is charged automatically on '+du.balance))")
 RW('g38 ap body',"'付款連結也已寄到 '+E(g.contact&&g.contact.email||'')+'；未付清前每 7 天、期限前 3 天與 1 天提醒，逾期自動取消並釋出座位（訂金不退）。'","'付款連結也已寄到 '+E(g.contact&&g.contact.email||'')+'；設定了扣款卡的，期限當天自動扣款；沒有扣款卡又未付清的，每 7 天、期限前 3 天與 1 天提醒，逾期自動取消並釋出座位（訂金不退）。'")
 RW('g38 ap remind',"(z()?'團體尾款 '+M(g.balance.amount,g.curr)+' 請於 '+g.due.balance+' 前付清（還有 '+left+' 天）。':'Balance due '+g.due.balance)","(z()?'團體尾款 '+M(g.balance.amount,g.curr)+(g.autoPayR1108A?' 將於 '+g.due.balance+' 自動以 •••• '+(g.autoPayR1108A.last4||'')+' 扣款（還有 '+left+' 天）；要換卡請到「我的團體訂位」。':' 請於 '+g.due.balance+' 前付清（還有 '+left+' 天）。'):'Balance due '+g.due.balance)")
-RW('g38 mt mine','return b.status==="confirmed"&&(!S.user||b.userId===S.user.id);','return b.status==="confirmed"&&(!S.user||b.userId===S.user.id)&&!(window.kgmGrpHideR1108A&&window.kgmGrpHideR1108A(b));   /* 1108A：團體開票前的整團訂位不列（G1） */')
+RW('g38 mt mine','return b.status==="confirmed"&&(!S.user||b.userId===S.user.id);','return b.status==="confirmed"&&(S.user&&b.userId===S.user.id)&&!(window.kgmGrpHideR1108A&&window.kgmGrpHideR1108A(b));   /* 1108A：團體開票前的整團訂位不列（G1） */   /* 0101A：沒登入不列任何訂位（原本列出這個瀏覽器裡全部訂位）；要看行程用訂位代號＋姓名查 */')
 RW('g38 trip6',"    var b=findTripBooking6();\n","    var b=findTripBooking6();\n    if(b&&window.kgmGrpHideR1108A&&window.kgmGrpHideR1108A(b))b=null;   /* 1108A：團體開票前不畫行程管理（G1） */\n")
 # G1a（使用者圖一：團體訂位票價寫「Economy Basic」）：G 艙的 familyR48 是 Basic（行李、選位規則沿用），顯示名稱改成「團體票 G」——票價名稱的幾個出口都改
 RW('g38 fare nm',"FARE_NM=function(k){var f=FARES[k]||AWARD_FARES[k];if(f&&/^(E|P|B|F|R)-/.test(k)){var fam=f.familyR48||f.tierEN||'',","FARE_NM=function(k){var f=FARES[k]||AWARD_FARES[k];if(f&&f.groupPlanR1026C==='G')return k+' '+(LANG==='en'?'Group fare G':'團體票 G');   /* 1108A */if(f&&/^(E|P|B|F|R)-/.test(k)){var fam=f.familyR48||f.tierEN||'',")
@@ -1237,6 +1237,97 @@ RW('tsa339 planned R1207A',"    var planned=f.acft,actual=planned;\n    try{actu
 RW('tsa339 r184 count R1207A',"        if(ty==='B78X')byMonth[c][m]=(byMonth[c][m]||0)+1;\n      }\n    });","        if(ty==='B78X'||(ty==='A339R'&&(c==='KX168'||c==='KX167')))byMonth[c][m]=(byMonth[c][m]||0)+1;   /* 1207A：A339R 換機那天也是交換日 */\n      }\n    });")
 RW('tsa339 r184 other R1207A',"    var other=Object.keys(types[c]).filter(function(t){return t!=='A21N'&&t!=='B78X'});\n    if(other.length)bad.push(c+' 出現其他機型：'+other.join('/'));","    var other=Object.keys(types[c]).filter(function(t){return t!=='A21N'&&t!=='B78X'&&!(t==='A339R'&&(c==='KX168'||c==='KX167'))});   /* 1207A：松山 A339R 換機那天 KX168／167 由 A339R 飛 */\n    if(other.length)bad.push(c+' 出現其他機型：'+other.join('/'));")
 RW('tsa339 lock184 R1207A',"    if(CODES[code])return window.kgmTsaSwapDayR184(code,date)?'B78X':'A21N';","    if(CODES[code])return window.kgmTsaSwapDayR184(code,date)?((window.kgmTsaTypeR1207A&&window.kgmTsaTypeR1207A(code,date))||'B78X'):'A21N';   /* 1207A：A339R 換機那天 KX169／170 是 A339R */")
+# ══ 0101A ══（使用者：「不可以！任何要查詢都要姓名+PNR」→ 前台每個用訂位代號查訂位的地方都要「訂位代號＋名＋姓」完全相符，一律走 r23 kgmLookupPnrR23（1004A 行程管理那張卡的同一套比對；錯了只說「資料錯誤」）
+RW('pnrname k172 find R0101A',"""  var last=String((document.getElementById('k172last')||{}).value||'').trim().toUpperCase();
+  if(!pnr){alert(z()?'請輸入訂位代號。':'Enter a booking reference.');return}
+  var b=null;
+  try{
+    b=(S.bookings||[]).filter(function(x){
+      if(!x||String(x.pnr||'').toUpperCase()!==pnr)return false;
+      if(!last)return true;
+      return (x.paxList||[]).some(function(p){
+        return String(p&&p.lastName||'').toUpperCase()===last});
+    })[0]||null;
+  }catch(_){}
+  if(!b){
+    var m=document.querySelector('.k172-msg');
+    if(m)m.textContent=z()?'查無這筆訂位；請確認訂位代號與姓氏。':'No booking found.';
+    else alert(z()?'查無這筆訂位。':'No booking found.');
+    return;
+  }""","""  var last=String((document.getElementById('k172last')||{}).value||'').trim().toUpperCase();
+  var first=String((document.getElementById('k172first')||{}).value||'').trim().toUpperCase();   /* 0101A：訂位代號＋名＋姓都要填、要跟訂位上的旅客完全相同 */
+  var m=document.querySelector('.k172-msg');
+  if(!pnr||!first||!last){if(m)m.textContent=z()?'請輸入訂位代號與護照上的英文姓名（名、姓）。':'Enter the booking reference and the passenger name as in the passport.';else alert(z()?'請輸入訂位代號與護照上的英文姓名（名、姓）。':'Enter the booking reference and the passenger name.');return}
+  var b=null;
+  try{var r0=window.kgmLookupPnrR23?window.kgmLookupPnrR23(pnr,first,last):null;b=r0&&r0.ok?r0.booking:null}catch(_){}
+  if(!b){
+    if(m)m.textContent=z()?'資料錯誤':'Incorrect booking details';
+    else alert(z()?'資料錯誤':'Incorrect booking details');
+    return;
+  }""")
+RW('pnrname k172 text R0101A',"""      +'<p>'+(z()?'不需要登入。輸入訂位代號（六碼或八碼）就可以報到、選位、選餐、'
+                 +'取得登機證與辦理改退票；加上姓氏可以更快找到。'
+                 :'No sign-in needed. Enter your booking reference to manage the trip.')+'</p>'""","""      +'<p>'+(z()?'不需要登入。輸入訂位代號（六碼或八碼）與護照上的英文姓名，就可以報到、選位、選餐、'
+                 +'取得登機證與辦理改退票；三項都要跟訂位資料完全相同。'
+                 :'No sign-in needed. Enter your booking reference and the passenger name exactly as in the passport.')+'</p>'""")
+RW('pnrname k172 fields R0101A',"""        +'<input id="k172last" class="inp" placeholder="'+(z()?'旅客姓氏（選填）':'Last name (optional)')+'" '""","""        +'<input id="k172first" class="inp" placeholder="'+(z()?'名（同護照拼音）':'First name')+'" '
+          +'style="text-transform:uppercase" onkeydown="if(event.key===\\'Enter\\')kgmTripFindR172()">'
+        +'<input id="k172last" class="inp" placeholder="'+(z()?'姓（同護照拼音）':'Last name')+'" '""")
+RW('pnrname r151 find R0101A',"""  var last=String(((document.getElementById('r151Last')||{}).value)||'').trim().toUpperCase();
+  if(!pnr){S.lookupErrR151=z()?'請輸入訂位代號。':'Enter your booking reference.';try{render()}catch(_){}return}
+  var b=null;
+  try{b=(S.bookings||[]).filter(function(x){return String(x.pnr||'').toUpperCase()===pnr})[0]||null}catch(_){}
+  if(!b){S.lookupErrR151=z()?'查無此訂位代號，請確認後再試一次。':'No booking found for that reference.';try{render()}catch(_){}return}
+  if(last){
+    var ok=(b.paxList||[]).some(function(p){
+      return String((p&&p.lastName)||'').toUpperCase()===last
+          || String((p&&p.name)||'').toUpperCase().indexOf(last)>=0});
+    if(!ok){S.lookupErrR151=z()?'姓氏與訂位資料不符。':'The surname does not match this booking.';try{render()}catch(_){}return}
+  }""","""  var last=String(((document.getElementById('r151Last')||{}).value)||'').trim().toUpperCase();
+  var first=String(((document.getElementById('r151First')||{}).value)||'').trim().toUpperCase();   /* 0101A：訂位代號＋名＋姓都要 */
+  if(!pnr||!first||!last){S.lookupErrR151=z()?'請輸入訂位代號與護照上的英文姓名（名、姓）。':'Enter the booking reference and the passenger name.';try{render()}catch(_){}return}
+  var b=null;
+  try{var r0=window.kgmLookupPnrR23?window.kgmLookupPnrR23(pnr,first,last):null;b=r0&&r0.ok?r0.booking:null}catch(_){}
+  if(!b){S.lookupErrR151=z()?'資料錯誤':'Incorrect booking details';try{render()}catch(_){}return}""")
+RW('pnrname r151 fields R0101A',"""      +'<label>'+(z()?'旅客姓氏（選填）':'Surname (optional)')+'<input id="r151Last" class="inp" '""","""      +'<label>'+(z()?'名（同護照拼音）':'First name')+'<input id="r151First" class="inp" '
+      +'placeholder="'+(z()?'護照上的名':'as shown in your passport')+'" onkeydown="if(event.key===\\'Enter\\')kgmLookupR151()"></label>'
+      +'<label>'+(z()?'姓（同護照拼音）':'Surname')+'<input id="r151Last" class="inp" '""")
+RW('pnrname r151 text R0101A',"""入訂位代號與旅客姓氏即可查詢、改票、選位與報到 —— 不需要登入會員。'
+                :'Enter your booking reference and surname. No member sign-in is required.')""","""入訂位代號與護照上的英文姓名（名、姓）即可查詢、改票、選位與報到 —— 不需要登入會員。'
+                :'Enter your booking reference and the passenger name. No member sign-in is required.')""")
+RW('pnrname 0812a find R0101A',"""if(!pnr){S.pnrError0812A=z5()?'請輸入訂位代號。':'Enter a booking reference.';render();return;}if(!consent)""","""if(!pnr||!first||!last){S.pnrError0812A=z5()?'請輸入訂位代號與護照上的英文姓名（名、姓）。':'Enter the booking reference and the passenger name.';render();return;}if(!consent)""")
+RW('pnrname 0812a nf R0101A',"""if(!b){S.pnrError0812A=z5()?'查無此訂位，請確認 PNR。':'Booking not found. Check the PNR.';S.pnrBooking0812A=null;S.mgResult=null;render();return;}var p=(b.paxList""","""if(!b){S.pnrError0812A=z5()?'資料錯誤':'Incorrect booking details';S.pnrBooking0812A=null;S.mgResult=null;render();return;}var p=(b.paxList""")
+RW('pnrname 0812a match R0101A',"""var p=(b.paxList||[{}])[0]||{},okFirst=!first||normName5(p.firstName||p.givenName||'')===normName5(first),okLast=!last||normName5(p.lastName||p.surname||'')===normName5(last);if(!okFirst||!okLast){S.pnrError0812A=z5()?'旅客姓名與訂位資料不符。':'Passenger name does not match the booking.';""","""var r0812=window.kgmLookupPnrR23?window.kgmLookupPnrR23(pnr,first,last):{ok:false};if(!r0812.ok){S.pnrError0812A=z5()?'資料錯誤':'Incorrect booking details';""")
+RW('pnrname 0812a ph R0101A',"""placeholder="'+(z5()?'名（同護照拼音，可留空）':'Given name as in passport (optional)')+'"><input id="pnrLast0812a" class="a-field" value="'+e5(S.pnrLast0812A||'')+'" placeholder="'+(z5()?'姓（同護照拼音，可留空）':'Surname as in passport (optional)')+'">""","""placeholder="'+(z5()?'名（同護照拼音）':'Given name as in passport')+'"><input id="pnrLast0812a" class="a-field" value="'+e5(S.pnrLast0812A||'')+'" placeholder="'+(z5()?'姓（同護照拼音）':'Surname as in passport')+'">""")
+RW('pnrname k65 find R0101A',"""  var pnr=String(pe&&pe.value||'').toUpperCase().trim(),last=String(le&&le.value||'').trim();
+  if(!pnr||!last){st.msg=z()?'請把訂位代號與姓氏都填上。':'Enter both the booking reference and the surname.';return redraw65()}
+  var bk=window.kgmFindPnrR65(pnr,last);
+  if(!bk){
+    st.msg=z()?('查無訂位「'+pnr+'」，請確認代號與姓氏是否與護照相符。')
+              :('Booking "'+pnr+'" not found. Check the reference and the surname.');""","""  var pnr=String(pe&&pe.value||'').toUpperCase().trim(),last=String(le&&le.value||'').trim();
+  var fe=document.getElementById('k65First'),first=String(fe&&fe.value||'').trim();   /* 0101A：訂位代號＋名＋姓 */
+  if(!pnr||!first||!last){st.msg=z()?'請把訂位代號與英文姓名（名、姓）都填上。':'Enter the booking reference and the passenger name.';return redraw65()}
+  var bk=null;try{var r0=window.kgmLookupPnrR23?window.kgmLookupPnrR23(pnr,first,last):null;bk=r0&&r0.ok?r0.booking:null}catch(_){}
+  if(!bk){
+    st.msg=z()?'資料錯誤':'Incorrect booking details';""")
+RW('pnrname k65 me R0101A',"""  me65(pnr+' · '+last.toUpperCase());""","""  me65(pnr+' · '+last.toUpperCase()+' / '+first.toUpperCase());""")
+RW('pnrname k65 ask R0101A',"""    say65(z()?'好的，我直接幫您預選座位。請輸入訂位代號與旅客姓氏（英文，與護照相同），我先把訂位調出來。'
+             :'I can select your seat here. Enter the booking reference and the passenger surname as printed in the passport.');""","""    say65(z()?'好的，我直接幫您預選座位。請輸入訂位代號與旅客英文姓名（名、姓，與護照相同），我先把訂位調出來。'
+             :'I can select your seat here. Enter the booking reference and the passenger name as printed in the passport.');""")
+RW('pnrname k65 form R0101A',"""    h+='<b>'+(z()?'請輸入訂位代號與旅客姓氏':'Booking reference and surname')+'</b>'
+      +'<div class="k65-row">'
+      +'<input id="k65Pnr" class="inp" maxlength="8" placeholder="'+(z()?'訂位代號':'Reference')+'" value="'+A(st.pnrTyped||'')+'">'
+      +'<input id="k65Last" class="inp" placeholder="'+(z()?'姓氏 (LAST NAME)':'Surname')+'">'""","""    h+='<b>'+(z()?'請輸入訂位代號與旅客英文姓名':'Booking reference and passenger name')+'</b>'
+      +'<div class="k65-row">'
+      +'<input id="k65Pnr" class="inp" maxlength="8" placeholder="'+(z()?'訂位代號':'Reference')+'" value="'+A(st.pnrTyped||'')+'">'
+      +'<input id="k65First" class="inp" placeholder="'+(z()?'名 (FIRST NAME)':'First name')+'">'
+      +'<input id="k65Last" class="inp" placeholder="'+(z()?'姓 (LAST NAME)':'Surname')+'">'""")
+RW('pnrname irrops nouser R0101A',"(b.irrops.status==='replacement_offered'||b.irrops.status==='refund_pending')&&(!S.user||b.userId===S.user.id);","(b.irrops.status==='replacement_offered'||b.irrops.status==='refund_pending')&&(S.user&&b.userId===S.user.id);   /* 0101A：沒登入不列別人的航班異動 */")
+RW('pnrname r18 nouser R0101A',"    return b.status==='confirmed'&&(!S.user||b.userId===S.user.id);\n  });","    return b.status==='confirmed'&&(S.user&&b.userId===S.user.id);   /* 0101A：沒登入不列任何訂位；用訂位代號＋姓名查到的才顯示（S.mtOnly） */\n  });")
+RW('pnrname r26 nouser R0101A',"    if(S.mtOnly)return b.pnr===S.mtOnly;\n    return !S.user||b.userId===S.user.id;\n  });","    if(S.mtOnly)return b.pnr===S.mtOnly;\n    return !!S.user&&b.userId===S.user.id;   /* 0101A：沒登入不列任何訂位 */\n  });")
+RW('pnrname k172 nouser R0101A',"      if(!b||b.status==='cancelled')return;\n      if(S.user&&b.userId&&b.userId!==S.user.id)return;\n      [b.outF,b.inbF]","      if(!b||b.status==='cancelled')return;\n      if(!S.user||(b.userId&&b.userId!==S.user.id))return;   /* 0101A：沒登入不列 */\n      [b.outF,b.inbF]")
+RW('pnrname r173 nouser R0101A',"      if(!b||b.status==='cancelled')return;\n      if(S.user&&b.userId&&b.userId!==S.user.id)return;\n      var segs=[];","      if(!b||b.status==='cancelled')return;\n      if(!S.user||(b.userId&&b.userId!==S.user.id))return;   /* 0101A：沒登入不列 */\n      var segs=[];")
+RW('pnrname r60 nouser R0101A',"  var all=(S.bookings||[]).filter(function(b){return b&&b.pnr});\n  if(!S.user)return all;","  var all=(S.bookings||[]).filter(function(b){return b&&b.pnr});\n  if(!S.user)return all.filter(function(b){return S.mtOnly&&b.pnr===S.mtOnly});   /* 0101A：沒登入只列用訂位代號＋姓名查到的那一筆 */")
 RW('succ award R1207A',"var ticket='';try{ticket=buildTicketHTML(b);}catch(e){}return '<div style=\"max-width:880px;margin:20px auto;padding:0 18px 45px\"><div class=\"card booking-success0809g\">","var ticket='';try{ticket=buildTicketHTML(b);}catch(e){}if(b.isAward&&window.kgmAwardDoneR1207A){var aw7=null;try{aw7=window.kgmAwardDoneR1207A(b,staffVerifyPanelG(b),ticket)}catch(e7){aw7=null}if(aw7)return aw7;}return '<div style=\"max-width:880px;margin:20px auto;padding:0 18px 45px\"><div class=\"card booking-success0809g\">")
 RW('cl1201 staff R1201A','  l.sort(function(a,b){return String(a.empId).localeCompare(String(b.empId))});\n  return l;\n}','  try{if(window.kgmCrewPoolAsStaffR1201A)l=l.concat(window.kgmCrewPoolAsStaffR1201A(role,l))}catch(_){}   /* 1201A：組員池每一位都列出來（使用者：「C不能mock」） */\n  l.sort(function(a,b){return String(a.empId).localeCompare(String(b.empId))});\n  return l;\n}')
 RW('cl1201 yrs R1201A',"  try{return Math.max(0,Math.floor((Date.now()-Date.parse((s.hireDate||T())+'T00:00:00'))/(365.25*864e5)))}","  try{if(s&&s.yrsR1201A!=null)return s.yrsR1201A;return Math.max(0,Math.floor((Date.now()-Date.parse((s.hireDate||T())+'T00:00:00'))/(365.25*864e5)))}")

@@ -84,8 +84,11 @@
     try{if(window.kgmMailCaseOpenedR115&&rec.email)window.kgmMailCaseOpenedR115({id:rec.caseNo,pnr:rec.pnr,type:rec.typeLabelR1101A,email:rec.email})}catch(_){}
     try{save()}catch(_){}}
   function myBookings(){var u=S.user;if(!u)return [];return (S.bookings||[]).filter(function(b){return b&&b.pnr&&b.status!=='cancelled'&&(b.userId===u.id)})}
-  function findBk(pnr,last){pnr=String(pnr||'').trim().toUpperCase();last=String(last||'').trim().toUpperCase();var b=(S.bookings||[]).filter(function(x){return x&&x.pnr===pnr})[0];
-    if(!b)return null;if(S.user&&b.userId===S.user.id)return b;if(!last)return null;return (b.paxList||[]).some(function(p){return String(p.lastName||'').toUpperCase()===last})?b:null}
+  function findBk(pnr,last,first){pnr=String(pnr||'').trim().toUpperCase();last=String(last||'').trim().toUpperCase();var b=(S.bookings||[]).filter(function(x){return x&&x.pnr===pnr})[0];
+    if(!b)return null;if(S.user&&b.userId===S.user.id)return b;
+    /* 0101A：不是自己的訂位 → 訂位代號＋名＋姓都要跟訂位上的旅客完全相同（跟行程管理同一套 kgmLookupPnrR23） */
+    first=String(first||'').trim().toUpperCase();if(!last||!first)return null;
+    try{var r0=window.kgmLookupPnrR23?window.kgmLookupPnrR23(pnr,first,last):null;return r0&&r0.ok?r0.booking:null}catch(_){return null}}
   /* ── 前台：寵物同行申請 ─────────────────────────────────────────── */
   /* 1102A：使用者「圖三用戶端寵物介面不好看，寵物的航班也要有回程，只顯示日期還沒到的航班，要規定要提早多久申請，也要開放權限去選位置（寵物選位一定要加錢）」
      · 訂位用卡片選，只列還有「還沒起飛」航段的訂位；航段可複選（去程＋回程一次申請，一件案件）；每段寫申請截止（起飛前 72 小時，出發地當地時間），過了截止的段不能勾。
@@ -115,12 +118,12 @@
       secs.forEach(function(x){x.rows.forEach(function(r,ri){var c0=r.cells.filter(function(c){return c.id})[0],rn=c0?parseInt(shS(f,c0.id),10)||r.n:r.n,bulk=ri===0,exit=ex.indexOf(rn)>=0;   /* AC.exitRows 是顯示排號 */out.rows.push({n:r.n,bulk:bulk,exit:exit,cells:r.cells});
         r.cells.forEach(function(c){if(!c.id)return;var why=bulk?'bulk':exit?'exit':bl[c.id]?'pl':'';if(c.id===cur&&why)out.curBad=why;if(free[c.id]&&!why)out.ok[c.id]=1})})})}catch(e){out.err=String(e&&e.message||e)}
     return out}
-  function pf(){S.pet28=S.pet28||{pnr:'',last:'',keys:null,pax:0,seats:{},seatOpen:'',species:'dog',mode:'cabin',kg:'',dims:'',weeks:'',breed:'',snub:false,name:'',docs:false,note:'',err:'',done:null};var F=S.pet28;if(!F.seats)F.seats={};return F}
+  function pf(){S.pet28=S.pet28||{pnr:'',first:'',last:'',keys:null,pax:0,seats:{},seatOpen:'',species:'dog',mode:'cabin',kg:'',dims:'',weeks:'',breed:'',snub:false,name:'',docs:false,note:'',err:'',done:null};var F=S.pet28;if(!F.seats)F.seats={};return F}
   window.kgmPetSetR1101A=function(k,v,re){var F=pf();F[k]=v;if(k==='breed')F.snub=R.snub.some(function(x){return String(v||'').toLowerCase().indexOf(x.split(' ')[0].toLowerCase())>=0||String(v||'').toLowerCase().indexOf((x.split(' ').slice(1).join(' ')||'@@').toLowerCase())>=0});
     if(k==='pnr'){F.keys=null;F.seats={};F.seatOpen='';F.pax=0;F.err=''}if(k==='pax'||k==='mode'||k==='species'){F.seats={};F.seatOpen=''}if(re)render()};
   window.kgmPetKeyR1102A=function(k,on){var F=pf();F.keys=F.keys||{};F.keys[k]=!!on;if(!on){delete F.seats[k];if(F.seatOpen===k)F.seatOpen=''}F.err='';render()};
   window.kgmPetSeatR1102A=function(k,seat){var F=pf();if(seat===null){delete F.seats[k]}else if(seat)F.seats[k]=seat;else F.seatOpen=F.seatOpen===k?'':k;if(seat)F.seatOpen='';render()};
-  function bkOf(F){return F.pnr?findBk(F.pnr,F.last):null}
+  function bkOf(F){return F.pnr?findBk(F.pnr,F.last,F.first):null}
   function selKeys(b,F){var fs=futSegs(b);if(!F.keys){F.keys={};fs.forEach(function(s){if(segOpen(s,F.mode))F.keys[s.key]=true})}return fs.filter(function(s){return F.keys[s.key]&&segOpen(s,F.mode)}).map(function(s){return s.key})}
   function seatMap(b,s,F){var zh=z(),si=seatInfo(b,s,+F.pax||0),pick=F.seats[s.key]||'';if(si.err)return '<div class="k60-warn">'+E(si.err)+'</div>';if(si.block)return '<div class="k30-seatnote">'+E(si.block)+'</div>';
     var nOk=Object.keys(si.ok).length;if(!nOk)return '<div class="k30-seatnote">'+(zh?'這一班 '+cabTxt(si.cab)+' 目前沒有可攜帶寵物的空位（第一排、緊急出口排不能攜帶寵物）；送出申請後報到時由櫃檯安排。':'No seats available for pets on this flight.')+'</div>';
@@ -134,8 +137,9 @@
       +'<div class="k28pet-acts"><button class="k60-btn" onclick="S.pet28=null;render()">'+(zh?'再申請一筆':'New application')+'</button><button class="k60-btn ghost" onclick="S.view=\'case_lookup_0831B\';render()">'+(zh?'查詢案件進度':'Track case')+'</button></div></main>';
     var step=function(n,t,s){return '<div class="k30-step"><i>'+n+'</i><b>'+t+'</b>'+(s?'<span>'+s+'</span>':'')+'</div>'};
     /* ① 訂位 */
-    var look='<div class="k28pet-grid"><label>'+(zh?'訂位代號':'Booking reference')+'<input class="inp" value="'+E(mine.some(function(x){return x.pnr===F.pnr})?'':F.pnr)+'" onchange="kgmPetSetR1101A(\'pnr\',this.value.trim().toUpperCase(),1)" style="text-transform:uppercase"></label>'
-      +'<label>'+(zh?'旅客姓氏（英文）':'Last name')+'<input class="inp" value="'+E(F.last)+'" onchange="kgmPetSetR1101A(\'last\',this.value,1)" style="text-transform:uppercase"></label></div>';
+    var look='<div class="k28pet-grid"><label style="grid-column:1/-1">'+(zh?'訂位代號':'Booking reference')+'<input class="inp" value="'+E(mine.some(function(x){return x.pnr===F.pnr})?'':F.pnr)+'" onchange="kgmPetSetR1101A(\'pnr\',this.value.trim().toUpperCase(),1)" style="text-transform:uppercase"></label>'
+      +'<label>'+(zh?'名（同護照拼音）':'First name')+'<input class="inp" value="'+E(F.first)+'" onchange="kgmPetSetR1101A(\'first\',this.value,1)" style="text-transform:uppercase"></label>'
+      +'<label>'+(zh?'姓（同護照拼音）':'Last name')+'<input class="inp" value="'+E(F.last)+'" onchange="kgmPetSetR1101A(\'last\',this.value,1)" style="text-transform:uppercase"></label></div>';
     var cards=mine.map(function(x){var fs=futSegs(x),a=fs[0].f,l=fs[fs.length-1].f,np=paxOf(x).length,has=(x.petsR1101A||[]).length||(S.staffCasesR1007A||[]).some(function(c){return c&&c.type==='pet'&&c.pnr===x.pnr&&c.status!=='closed'});
       var rt=fs.length>1&&l.to===a.fr;
       return '<button type="button" class="k30-bk'+(x.pnr===F.pnr?' on':'')+'" onclick="kgmPetSetR1101A(\'pnr\',\''+A(x.pnr)+'\',1)"><span class="pn">'+E(x.pnr)+'</span><span class="rt"><b>'+E(a.fr)+'</b><i>'+(rt?'⇄':'→')+'</i><b>'+E(rt?a.to:l.to)+'</b></span>'
@@ -143,7 +147,7 @@
     var pick=step(1,zh?'選擇訂位':'Choose a booking',zh?'只列還有航段尚未出發的訂位':'Bookings with upcoming flights')
       +(mine.length?'<div class="k30-bks">'+cards+'</div><details class="k30-look"'+(F.pnr&&!mine.some(function(x){return x.pnr===F.pnr})?' open':'')+'><summary>'+(zh?'申請其他訂位（輸入訂位代號）':'Another booking')+'</summary>'+look+'</details>':look);
     var form='';
-    if(F.pnr&&!b)form='<div class="k60-warn">'+(zh?'查無此訂位，或姓氏不符。':'Booking not found.')+'</div>';
+    if(F.pnr&&!b)form='<div class="k60-warn">'+((F.first&&F.last)?(zh?'資料錯誤':'Incorrect booking details'):(zh?'請輸入訂位代號與護照上的英文姓名（名、姓），三項都要跟訂位資料相同。':'Enter the booking reference and the passenger name as in the passport.'))+'</div>';
     else if(b&&!futSegs(b).length)form='<div class="k60-warn">'+(zh?'這筆訂位沒有尚未起飛的航段。':'No upcoming flights in this booking.')+'</div>';
     else if(b){
       var fs=futSegs(b),keys=selKeys(b,F),pax=paxOf(b);if(+F.pax>=pax.length)F.pax=0;
@@ -203,7 +207,7 @@
   function setSeat(b,key,pi,seat){b.seats=b.seats||{};var cur=b.seats[key]||{},ks=Object.keys(cur).filter(function(k){return k!=='_auto'}),pax=paxOf(b),arr=pax.map(function(p,i){return ks[i]||''}),o={};arr[pi]=seat;
     arr.forEach(function(sd,i){if(sd)o[sd]=(i===pi)?pnm(pax[i]):(cur[sd]!=null?cur[sd]:pnm(pax[i]))});if(cur._auto)o._auto=cur._auto;b.seats[key]=o}
   window.kgmPetSetSeatR1108A=setSeat;   /* 1108A：寵物申請不同意 → 把劃好的寵物座位還原 */
-  window.kgmPetSubmitR1101A=function(){var zh=z(),F=pf(),b=findBk(F.pnr,F.last);if(!b){F.err=zh?'查無訂位。':'Booking not found.';render();return}
+  window.kgmPetSubmitR1101A=function(){var zh=z(),F=pf(),b=findBk(F.pnr,F.last,F.first);if(!b){F.err=zh?'資料錯誤':'Incorrect booking details';render();return}
     var fs=futSegs(b),keys=selKeys(b,F);if(!keys.length){F.err=zh?'請至少勾選一段航班。':'Choose a flight.';render();return}
     var bad=[],segs=[];keys.forEach(function(k){var c=window.kgmPetCheckR1101A(b,k,F);if(!c.ok)bad.push(c.why.join(' '));else segs.push({k:k,c:c})});if(bad.length){F.err=bad.join(' ');render();return}
     var pi=+F.pax||0,pax=paxOf(b),p=pax[pi]||pax[0]||{},seats={};
@@ -224,7 +228,7 @@
       addCase(rec);F.done=no;render()})};
   /* ── 前台：建立客服案件 ─────────────────────────────────────────── */
   var PCT=['refund_req','bag_delayed','bag_lost','bag_damaged','item_lost','complaint','assistance','miles_claim','group_change','other'];
-  function cf(){S.case28=S.case28||{pnr:'',last:'',type:'complaint',detail:'',key:'',err:'',done:null};return S.case28}
+  function cf(){S.case28=S.case28||{pnr:'',first:'',last:'',type:'complaint',detail:'',key:'',err:'',done:null};return S.case28}
   window.kgmCaseSetR1101A=function(k,v,re){var F=cf();F[k]=v;if(re)render()};
   var PCL={refund_req:['退款申請','Refund request'],bag_delayed:['行李延誤／未送達','Delayed baggage'],bag_lost:['行李遺失','Lost baggage'],bag_damaged:['行李損壞','Damaged baggage'],item_lost:['遺失物品','Lost property'],
     complaint:['服務客訴','Service complaint'],assistance:['特殊協助','Special assistance'],miles_claim:['里程補登','Missing miles'],group_change:['團體改名／名單異動','Group name change'],other:['其他','Other'],pet:['寵物同行申請','Pet travel']};
@@ -242,14 +246,14 @@
         try{if(rec.email&&typeof kgmNotify==='function')Promise.resolve(kgmNotify('case.updated',{email:rec.email,caseNo:no,pnr:o.pnr,status:'processing',subject:(z()?'案件成立 ':'Case opened ')+no,message:msg})).catch(function(){})}catch(_){}}
       return no}catch(e){return ''}};
   window.kgmCaseAutoCloseR1103A=function(pnr,code,date,why){var n=0;(S.staffCasesR1007A||[]).forEach(function(c){if(c&&c.autoR1103A&&c.pnr===pnr&&(c.segment||{}).code===code&&(c.segment||{}).date===date&&!/closed|completed/.test(c.status||'')){var at=new Date().toISOString();c.status='closed';c.updatedAt=at;(c.progress=c.progress||[]).push({at:at,status:'closed',label:why||(z()?'作業動作已復原，案件結案':'Action undone; case closed'),by:'GROUND'});n++}});return n};
-  function casePage(){var zh=z(),F=cf(),b=F.pnr?findBk(F.pnr,F.last):null,mine=myBookings();
+  function casePage(){var zh=z(),F=cf(),b=F.pnr?findBk(F.pnr,F.last,F.first):null,mine=myBookings();
     if(F.done)return '<main class="k60 k28pet"><header class="k60-head"><span>CUSTOMER CARE</span><h1>'+(zh?'案件已送出':'Case submitted')+'</h1><p>'+(zh?'案件編號 ':'Case ')+'<b>'+E(F.done)+'</b>'+(zh?'。專人會在 1 個工作天內回覆，進度會以 Email 與站內通知告訴您。':'.')+'</p></header><div class="k28pet-acts"><button class="k60-btn" onclick="S.case28=null;render()">'+(zh?'再建立一件':'New case')+'</button><button class="k60-btn ghost" onclick="S.view=\'case_lookup_0831B\';render()">'+(zh?'查詢案件進度':'Track case')+'</button></div></main>';
     var segs=b?segsOf(b):[];
     var pick=mine.length?('<label>'+(zh?'相關訂位':'Booking')+'<select class="inp" onchange="kgmCaseSetR1101A(\'pnr\',this.value,1)"><option value="">'+(zh?'— 請選擇 —':'— choose —')+'</option>'+mine.map(function(x){var f=x.outF||{};return '<option value="'+E(x.pnr)+'"'+(x.pnr===F.pnr?' selected':'')+'>'+E(x.pnr+'　'+(f.code||'')+' '+(f.fr||'')+'→'+(f.to||'')+'　'+(f.date||''))+'</option>'}).join('')+'</select></label>')
-      :('<label>'+(zh?'訂位代號':'Booking reference')+'<input class="inp" value="'+E(F.pnr)+'" onchange="kgmCaseSetR1101A(\'pnr\',this.value.trim().toUpperCase(),1)" style="text-transform:uppercase"></label><label>'+(zh?'旅客姓氏（英文）':'Last name')+'<input class="inp" value="'+E(F.last)+'" onchange="kgmCaseSetR1101A(\'last\',this.value,1)" style="text-transform:uppercase"></label>');
+      :('<label style="grid-column:1/-1">'+(zh?'訂位代號':'Booking reference')+'<input class="inp" value="'+E(F.pnr)+'" onchange="kgmCaseSetR1101A(\'pnr\',this.value.trim().toUpperCase(),1)" style="text-transform:uppercase"></label><label>'+(zh?'名（同護照拼音）':'First name')+'<input class="inp" value="'+E(F.first)+'" onchange="kgmCaseSetR1101A(\'first\',this.value,1)" style="text-transform:uppercase"></label><label>'+(zh?'姓（同護照拼音）':'Last name')+'<input class="inp" value="'+E(F.last)+'" onchange="kgmCaseSetR1101A(\'last\',this.value,1)" style="text-transform:uppercase"></label>');
     return '<main class="k60 k28pet"><header class="k60-head"><span>CUSTOMER CARE</span><h1>'+(zh?'建立客服案件':'Contact us')+'</h1><p>'+(zh?'行李、退款、客訴、特殊協助、里程補登、團體名單異動…選擇類別、描述狀況並附上照片或文件，案件會直接送到 KGM 客服中心。':'Choose a category, describe what happened and attach photos or documents.')+'</p></header>'
       +'<section class="k28pet-form"><div class="k28pet-grid">'+pick+'</div>'
-      +(F.pnr&&!b?'<div class="k60-warn">'+(zh?'查無此訂位，或姓氏不符。':'Booking not found.')+'</div>':'')
+      +(F.pnr&&!b?'<div class="k60-warn">'+((F.first&&F.last)?(zh?'資料錯誤':'Incorrect booking details'):(zh?'請輸入訂位代號與護照上的英文姓名（名、姓），三項都要跟訂位資料相同。':'Enter the booking reference and the passenger name as in the passport.'))+'</div>':'')
       +(b&&segs.length?'<label>'+(zh?'相關航段':'Flight')+'<select class="inp" onchange="kgmCaseSetR1101A(\'key\',this.value)"><option value="">'+(zh?'整筆訂位':'Whole booking')+'</option>'+segs.map(function(s){var f=s.f;return '<option value="'+E(s.key)+'"'+(F.key===s.key?' selected':'')+'>'+E(window.kgmCaseFlightR1101A(f.code,f.fr,f.to,f.date))+'</option>'}).join('')+'</select></label>':'')
       +'<div class="k28pet-sub">'+(zh?'案件類別':'Category')+'</div><div class="k28cat">'+PCT.map(function(k){return '<button type="button" class="'+(F.type===k?'on':'')+'" onclick="kgmCaseSetR1101A(\'type\',\''+k+'\',1)">'+E(caseLabel(k))+'</button>'}).join('')+'<button type="button" onclick="S.view=\'pet28\';render()">🐾 '+(zh?'寵物同行（另有申請表）':'Travel with pets')+'</button></div>'
       +(F.type==='refund_req'?'<div class="k28pet-note">'+(zh?'退票退費案件會由客服初審後送執行長最後核准；一般取消退票也可在行程管理直接申請。':'Refund cases are approved by the CEO.')+'</div>':'')
@@ -257,7 +261,7 @@
       +'<div class="k28pet-sub">'+(zh?'附件（照片、收據、證明，最多 3 個、每個 5 MB 內）':'Attachments (max 3, 5 MB each)')+'</div><label class="k28-drop"><input type="file" multiple accept=".pdf,image/*,.doc,.docx" onchange="kgmCaseFilePickR1101A(this,\'case\')"><span>'+(zh?'＋ 選擇檔案':'+ Choose files')+'</span></label><ul class="k28-files" id="k28f-case"></ul>'
       +(F.err?'<div class="k60-warn">'+E(F.err)+'</div>':'')
       +'<div class="k28pet-acts"><button class="k60-btn" onclick="kgmCaseSubmitR1101A()">'+(zh?'送出案件':'Submit')+'</button></div></section></main>'}
-  window.kgmCaseSubmitR1101A=function(){var zh=z(),F=cf(),b=findBk(F.pnr,F.last);
+  window.kgmCaseSubmitR1101A=function(){var zh=z(),F=cf(),b=findBk(F.pnr,F.last,F.first);
     if(!b){F.err=zh?'請先選擇或輸入正確的訂位。':'Choose a booking.';render();return}
     if(String(F.detail||'').trim().length<8){F.err=zh?'請把狀況寫清楚一點（至少 8 個字）。':'Please describe the issue.';render();return}
     var no=caseNo(),at=new Date().toISOString(),s=F.key?segsOf(b).filter(function(x){return x.key===F.key})[0]:null,f=s?s.f:(b.outF||{}),p=(b.paxList||[])[0]||{},type=F.type==='group_change'?'other':F.type;
@@ -275,7 +279,7 @@
     var g30=h.querySelector('.k30-grid'),o30=g30&&g30.querySelector('button.sel,button.cur,button.ok');if(o30)g30.scrollTop=Math.max(0,o30.offsetTop-g30.offsetTop-90)}catch(e){try{console.warn('cs28',e)}catch(_){}}}
   try{var r0=window.render;if(typeof r0==='function'&&!r0.__cs28){var w=function(){var r=r0.apply(this,arguments);paint();return r};w.__cs28=1;window.render=w;try{render=w}catch(_){}}}catch(_){}
   /* ── 前台 AI：寵物問題用同一份規則回答；說要申請（或給了訂位代號）就直接打開申請頁並帶入 ── */
-  window.kgmPetAiR1101A=function(t){var zh=z(),U=String(t||'').toUpperCase(),pnr='';(U.match(/\b[A-Z0-9]{6}\b/g)||[]).some(function(x){if((S.bookings||[]).some(function(b){return b&&b.pnr===x})){pnr=x;return true}});
+  window.kgmPetAiR1101A=function(t){var zh=z(),U=String(t||'').toUpperCase(),pnr='';(U.match(/\b[A-Z0-9]{6}\b/g)||[]).some(function(x){if((S.bookings||[]).some(function(b){return b&&b.pnr===x&&S.user&&b.userId===S.user.id})){pnr=x;return true}});   /* 0101A：AI 只認登入會員自己的訂位；別人的訂位代號不查、不帶入（要在申請頁輸入代號＋姓名） */
     var kg=+((/(\d+(?:\.\d+)?)\s*(?:公斤|kg|KG)/.exec(t)||[])[1]||0),sp=/貓|cat/i.test(t)?'cat':/服務犬|導盲|service/i.test(t)?'service':'dog';
     var base=zh?('KGM《動物運送規定》（KGM-PET-009）：\n· 可以帶上客艙：貓、狗，動物連同運輸袋 8 公斤內、袋子 46×28×24 公分內，限經濟艙／豪華經濟艙，每班 2 隻；每段 USD 120。\n'
       +'· 托運（溫控貨艙）：超過客艙限制的貓、狗，動物連同 IATA 硬殼籠 45 公斤內、籠子三邊合計 292 公分內，短吻（扁臉）品種不受理，每班 4 隻；每段 USD 180／280／380（依籠子大小）。\n'
