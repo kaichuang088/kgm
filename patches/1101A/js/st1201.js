@@ -340,7 +340,10 @@
   window.kgmManTimeR1207A=function(r,date){return tco(r,r&&r.code,r&&r.fr,r&&r.to,date)};
   var SF1207=null,SFN1207=0;   /* 一定要是最外層（bt26 之後裝的話會把季節時刻蓋回去）→ 不是我的就再包一次（套兩次結果一樣） */
   function sfInstall1207(){var O=window.sortedFlights;if(typeof O!=='function'||O===SF1207||SFN1207>=12)return;SFN1207++;var w=function(fr,to,date){var r=O.apply(this,arguments);if(!date||!Array.isArray(r))return r;var ch=0;
-      var out=r.map(function(it){var c=tco(it,it&&it.code,it&&it.fr,it&&it.to,date);if(c!==it)ch++;return c});if(ch)out.sort(function(a,b){return String(a.dep||'').localeCompare(String(b.dep||''))});return out};
+      var out=r.map(function(it){var c=tco(it,it&&it.code,it&&it.fr,it&&it.to,date);if(c!==it)ch++;
+        /* 1207A 第十輪：松山 A／B 線 A339R／B78X 每天對調 → 販售查詢的航班物件帶當天機型（座位圖、艙等、訂位紀錄都讀 f.acft） */
+        try{var tp7=c&&!c.via&&window.kgmTsaTypeR1207A&&window.kgmTsaTypeR1207A(c.code,date);if(tp7&&c.acft!==tp7)c=Object.assign({},c,{acft:tp7})}catch(_){}
+        return c});if(ch)out.sort(function(a,b){return String(a.dep||'').localeCompare(String(b.dep||''))});return out};
     try{Object.keys(O).forEach(function(k){if(!(k in w))w[k]=O[k]})}catch(_){}w.__st1207=1;SF1207=w;window.sortedFlights=w;try{sortedFlights=w}catch(_){}}
   function legStop(r,code,fr,to,date){try{if(!r||!date||r.via||r.partner)return r;if(!quick(code,date))return tco(r,code,fr,to,date);var f=baseF(code,fr,to);if(!f)return r;var I=info(f,date);if(!I)return r;var m=I.tF-I.t0;
       return Object.assign({},r,{dep:I.dep,arr:I.arr,dd:I.aDD-I.dDD,dur:m,durStr:Math.floor(m/60)+'h '+(m%60)+'m',stopR1201A:I.s.ap,stopArrR1201A:I.s.arr,stopDepR1201A:I.s.dep})}catch(_){return r}}

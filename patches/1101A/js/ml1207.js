@@ -30,3 +30,42 @@
     w.__ml1207=1;w._inner=F0;window.fetch=w;
   }catch(_){}
 })();
+/* ══ 1207A 第十輪：網站放在 claude.ai artifact 時（使用者：「現在netlify無法使用可以幫我更新在artifact嗎」）
+   artifact 的框架不允許 alert／confirm／prompt：confirm 立刻回 false、prompt 回 null、alert 什麼都不顯示
+   → 所有「確定要…嗎？」之後的動作都會默默不做。只在 artifact 裡（window.claude 在第一段程式就存在）換成頁面內提示：
+   alert＝右下角提示、confirm＝照使用者按的按鈕繼續（提示寫出原本的問題）、prompt＝用預設值。本機檔案與 Netlify 不受影響。 */
+(function(){
+  try{
+    if(typeof window.claude!=='object'||!window.claude||window.top===window||window.__kgmArtDlgR1207A)return;
+    window.__kgmArtDlgR1207A=1;
+    /* 前台／後台：Netlify 是 index.html＋admin/index.html 兩頁（split.js 只差第一行 KGM_SIDE）；artifact 用同一頁，
+       網址結尾 #admin＝後台、沒有＝前台（同一個 artifact 才會共用瀏覽器資料）；換 #admin 時重新載入 */
+    if(!window.KGM_SIDE){
+      var side=function(){return /^#admin$/i.test(location.hash||'')?'admin':'front'};
+      window.KGM_SIDE=side();
+      window.addEventListener('hashchange',function(){if(side()!==window.KGM_SIDE){try{location.reload()}catch(_){}}});
+    }
+    var box=null,q=[];
+    function host(){if(box&&document.body&&box.parentNode)return box;if(!document.body)return null;
+      box=document.createElement('div');box.id='kgm-art-note';box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+      box.style.cssText='position:fixed;right:16px;bottom:88px;z-index:2147483000;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px));pointer-events:none';
+      document.body.appendChild(box);return box}
+    function note(msg,kind){
+      msg=String(msg==null?'':msg);if(!msg)return;
+      var b=host();if(!b){q.push([msg,kind]);return}
+      var d=document.createElement('div');
+      d.style.cssText='pointer-events:auto;background:#0B3D2E;color:#fff;border-left:4px solid #C9A661;border-radius:12px;padding:10px 14px;font:13px/1.55 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.22);white-space:pre-wrap;word-break:break-word;cursor:pointer';
+      if(kind){var t=document.createElement('div');t.style.cssText='font-size:11px;font-weight:700;color:#E7D6A8;margin-bottom:2px';t.textContent=kind;d.appendChild(t)}
+      var m=document.createElement('div');m.textContent=msg.length>600?msg.slice(0,600)+'…':msg;d.appendChild(m);
+      d.onclick=function(){d.remove()};b.appendChild(d);
+      while(b.children.length>4)b.removeChild(b.firstChild);
+      setTimeout(function(){try{d.remove()}catch(_){}},Math.min(9000,3500+msg.length*40));
+    }
+    function flush(){if(!q.length||!host())return;var a=q;q=[];a.forEach(function(x){note(x[0],x[1])})}
+    document.addEventListener('DOMContentLoaded',flush);setTimeout(flush,1500);
+    var zh=function(){try{return LANG!=='en'}catch(_){return true}};
+    window.alert=function(m){note(m,'')};
+    window.confirm=function(m){note(m,zh()?'已繼續':'Continued');return true};
+    window.prompt=function(m,d){note(m,zh()?'已用預設值':'Used default');return d==null?'':String(d)};
+  }catch(_){}
+})();
