@@ -120,10 +120,19 @@
     if(WARM7){WARM7.tags.push(tag);return}var W=WARM7={tags:[tag]},i=0,N=sum.days,st=sum.start,td='';try{td=todayISO()}catch(_){}
     (function step(){var t0=performance.now();while(i<N&&performance.now()-t0<40){var d=addDays(st,i++);if(!td||d>=td){try{window.kgmDayOf72R1006A(d)}catch(_){}}}
       if(i<N){setTimeout(step,0);return}WARM7=null;cover0(W.tags.join('+'))})()}
+  /* 0101A：整年排班有時漏掉換季那幾天（03-28 KX74 MUC→BKK、03-29 KX88 BKK→TPE，B779）；上面整年補位要先暖 369 天清單，跟其他背景程式搶主執行緒要 30～70 秒才補到（vfy6 H19 量的時候還缺）。
+     排完／拆機收尾一做完，先只補換季前後（三月、十月最後一個星期日 −1～+2 天）：同一個補位函式，暫時把範圍縮成那幾天，實測 1 秒內；整年補位照舊 */
+  function edgeR0101A(tag){try{var sum=window.KGM_ROT_SUM_R72;if(!sum||!sum.start||!sum.days||!window.kgmCoverGapsR135)return;
+    var ms=function(d){return Date.parse(d+'T00:00:00Z')},iso=function(x){return new Date(x).toISOString().slice(0,10)},s0=ms(sum.start),s1=s0+(sum.days-1)*864e5,y0=+sum.start.slice(0,4);
+    for(var y=y0;y<=y0+1;y++)[2,9].forEach(function(mo){var e=new Date(Date.UTC(y,mo+1,0));e.setUTCDate(e.getUTCDate()-e.getUTCDay());
+      var a=Math.max(s0,e.getTime()-864e5),b=Math.min(s1,e.getTime()+2*864e5);if(a>b)return;
+      var t=performance.now(),tmp=Object.assign({},sum,{start:iso(a),days:Math.round((b-a)/864e5)+1}),r=null;window.KGM_ROT_SUM_R72=tmp;
+      try{r=window.kgmCoverGapsR135(true)}finally{if(window.KGM_ROT_SUM_R72===tmp)window.KGM_ROT_SUM_R72=sum}
+      (window.KGM_COVER120=window.KGM_COVER120||[]).push({tag:tag+' edge '+tmp.start,fixed:(r&&r.fixed||[]).length,left:r&&r.left,ms:Math.round(performance.now()-t)})})}catch(_){}}
   function cover0(tag){try{if(!window.kgmCoverGapsR135)return;var t=performance.now(),r=window.kgmCoverGapsR135(true);(window.KGM_COVER120=window.KGM_COVER120||[]).push({tag:tag,fixed:(r&&r.fixed||[]).length,left:r&&r.left,ms:Math.round(performance.now()-t)})}catch(_){}}
   (function early(){try{var v=window.KGM_FULLDONE_1006A,d=Object.getOwnPropertyDescriptor(window,'KGM_FULLDONE_1006A');if(d&&(d.get||d.configurable===false))return;
-    Object.defineProperty(window,'KGM_FULLDONE_1006A',{configurable:true,enumerable:true,get:function(){return v},set:function(x){v=x;if(x)setTimeout(function(){cover('fd+0')},0)}})}catch(_){}})();   /* 整年排班完成（設 FULLDONE）的當下補一次 */
+    Object.defineProperty(window,'KGM_FULLDONE_1006A',{configurable:true,enumerable:true,get:function(){return v},set:function(x){v=x;if(x)setTimeout(function(){edgeR0101A('fd+0');cover('fd+0')},0)}})}catch(_){}})();   /* 整年排班完成（設 FULLDONE）的當下補一次 */
   /* 整年排班之後另外排的拆機收尾（kgmFixSplitR929，1015A KGM_DEFER_SPLIT_R1015A，時間不固定）會把換季那天幾班搬掉 → 它做完馬上再補一次 */
-  (function hookSplit(n){var f=window.kgmFixSplitR929;if(typeof f==='function'&&!f.__eq120){var w=function(){var n0=legs(),r=f.apply(this,arguments);if(window.KGM_FULLDONE_1006A&&legs()<n0)cover('split');return r};try{Object.keys(f).forEach(function(k){w[k]=f[k]})}catch(_){}w.__eq120=1;window.kgmFixSplitR929=w}if(n<20)setTimeout(function(){hookSplit(n+1)},3000)})(0);
+  (function hookSplit(n){var f=window.kgmFixSplitR929;if(typeof f==='function'&&!f.__eq120){var w=function(){var n0=legs(),r=f.apply(this,arguments);if(window.KGM_FULLDONE_1006A){edgeR0101A('split');if(legs()<n0)cover('split')}return r};try{Object.keys(f).forEach(function(k){w[k]=f[k]})}catch(_){}w.__eq120=1;window.kgmFixSplitR929=w}if(n<20)setTimeout(function(){hookSplit(n+1)},3000)})(0);
   var cl=window.kgmClearEqvPlanR79;if(typeof cl==='function'&&!cl.__eq120){var c2=function(){REC=null;return cl.apply(this,arguments)};c2.__eq120=1;window.kgmClearEqvPlanR79=c2}
 })();
